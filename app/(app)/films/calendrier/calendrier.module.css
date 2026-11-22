@@ -621,6 +621,10 @@ a.navBtn:hover {
     width: 22px;
   }
 
+  .navLabel {
+    font-size: 17px;
+  }
+
   .sectionTitle {
     font-size: 28px;
   }

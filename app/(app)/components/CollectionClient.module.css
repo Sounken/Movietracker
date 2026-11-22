@@ -281,7 +281,26 @@
 @media (max-width: 768px) {
   .toolbar {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  /* Tri et Watchlist sur une seule ligne qui défile, au lieu de passer à la
+     ligne et de laisser « Watchlist » seul */
+  .right {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -8px;
+    padding: 0 8px;
+  }
+
+  .right::-webkit-scrollbar {
+    display: none;
+  }
+
+  .right > * {
+    flex: none;
   }
 
   .select,

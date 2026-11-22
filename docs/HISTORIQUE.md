@@ -6,6 +6,16 @@ Ce qui a été fait, du plus récent au plus ancien. Ce qui reste à faire est d
 
 ## Novembre 2026
 
+### 2026-11-22 — Passage mobile (après le push `83e4c6f`)
+
+- **Grilles d'affiches** : année, genre et note se chevauchaient à trois affiches de front ; le genre disparaît sous 520px, l'année et la note restent.
+- **Accueils Films et Séries** : « Ma collection » et « Ajouter » sur la même ligne, stats en grille 2 × 2 (chiffre au-dessus du libellé), tri et Watchlist sur une ligne qui défile.
+- **Découvrir** : filtres en grille 2 × 2 (« Plateforme » restait seul).
+- **À voir, Favoris** : compteurs sur toute la largeur.
+- **Fiches** : boutons texte sur une ligne, icônes sur la suivante (« Partager » restait seul) ; plus de « A noté le film, sans écrire d'avis » sous une note sans avis.
+- **Profil public** : le bouton S'abonner était vide sur mobile (libellé masqué).
+- **Réglages** : « Photo et bannière » sous l'identité. **Amis** : coups de cœur en bande défilante. **Calendrier** : libellé des mois plus petit.
+
 ### 2026-11-22 — Retours d'usage
 
 - **Clics lents ou sans effet** : « À voir », « J'aime », « Vu » et les favoris basculent tout de suite (mise à jour optimiste, retour arrière en cas d'erreur). Les actions ne revalident plus la fiche : cela purgeait son cache TMDB et forçait un rendu complet avant que le clic s'affiche.

@@ -50,7 +50,7 @@ export default function FilmGrid({
             <div className={styles.title}>{film.title}</div>
             <div className={styles.meta}>
               {film.year && <span>{film.year}</span>}
-              {film.year && film.genres[0] && <span>•</span>}
+              {film.year && film.genres[0] && <span className={styles.genre}>•</span>}
               {film.genres[0] && <span className={styles.genre}>{film.genres[0]}</span>}
               {film.rating !== null && <span>•</span>}
               {film.rating !== null && (

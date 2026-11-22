@@ -33,9 +33,8 @@ export default function FollowButton({
 
   return (
     <button className={styles.btnEdit} onClick={toggle} disabled={isPending}>
-      <span className={styles.btnEditLabel}>
-        {following ? "Se désabonner" : "S'abonner"}
-      </span>
+      {/* Pas de `btnEditLabel` : masqué sur mobile, il laissait le bouton vide */}
+      <span>{following ? "Se désabonner" : "S'abonner"}</span>
     </button>
   );
 }

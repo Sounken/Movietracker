@@ -354,6 +354,11 @@
   .identity {
     flex-wrap: wrap;
   }
+  /* « Photo et bannière » passe sous l'identité, qui garde sa largeur */
+  .identity > .btn {
+    width: 100%;
+    justify-content: center;
+  }
   .row .rowText {
     flex-basis: calc(100% - 54px);
   }

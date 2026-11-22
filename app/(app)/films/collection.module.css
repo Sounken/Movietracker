@@ -63,4 +63,19 @@
   .sectionTitle {
     font-size: 22px;
   }
+
+  /* Les compteurs se partagent la largeur au lieu de rester à gauche */
+  .stats {
+    gap: 10px;
+  }
+
+  .stat {
+    flex: 1;
+    min-width: 0;
+    padding: 14px 16px;
+  }
+
+  .statVal {
+    font-size: 26px;
+  }
 }

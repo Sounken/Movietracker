@@ -84,6 +84,7 @@
   flex-wrap: nowrap;
   white-space: nowrap;
   min-width: 0;
+  overflow: hidden;
   font-family: var(--font-geist-mono), monospace;
 }
 
@@ -152,5 +153,19 @@
 @media (max-width: 520px) {
   .grid {
     grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  }
+
+  /* Trois affiches de front : place pour l'année et la note seulement. Le
+     genre (et son point) débordaient et chevauchaient la carte voisine. */
+  .meta {
+    gap: 4px;
+  }
+
+  .meta > .genre {
+    display: none;
+  }
+
+  .stars {
+    letter-spacing: 0;
   }
 }

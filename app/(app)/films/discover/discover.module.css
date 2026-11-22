@@ -531,4 +531,25 @@ a.dropdownItem {
     white-space: nowrap;
     flex: 0 0 auto;
   }
+
+  /* Filtres en grille 2 × 2 : à la ligne, « Plateforme » restait seul */
+  .filterRow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filterRow > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .filterRow .dropdownBtn {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  /* Le menu d'un filtre de droite s'ouvre vers la gauche, sans sortir de l'écran */
+  .filterRow > :nth-child(even) .dropdownPanel {
+    left: auto;
+    right: 0;
+  }
 }

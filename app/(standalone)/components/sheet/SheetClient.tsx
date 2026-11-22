@@ -181,6 +181,8 @@ export function HeroActions({
           {seen ? <><Check size={15} /> Vu</> : "Vu aujourd'hui"}
         </button>
       )}
+      {/* Sur mobile : les boutons texte sur une ligne, les icônes sur la suivante */}
+      <span className={styles.actionsBreak} aria-hidden />
       <button
         className={`${styles.ic} ${liked ? styles.icOn : ""}`}
         aria-label={liked ? "Retirer des favoris" : "Ajouter aux favoris"}
@@ -495,9 +497,7 @@ export function ReviewsBlock({ reviews }: { reviews: ReviewCard[] }) {
                       </button>
                     )}
                   </>
-                ) : (
-                  <p className={styles.reviewText}>A noté le film, sans écrire d&apos;avis.</p>
-                )}
+                ) : null /* Une note seule : les étoiles de l'en-tête suffisent */}
               </article>
             );
           })}
