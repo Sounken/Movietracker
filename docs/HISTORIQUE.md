@@ -6,6 +6,31 @@ Ce qui a été fait, du plus récent au plus ancien. Ce qui reste à faire est d
 
 ## Novembre 2026
 
+### 2026-11-22 — Retours d'usage
+
+- **Clics lents ou sans effet** : « À voir », « J'aime », « Vu » et les favoris basculent tout de suite (mise à jour optimiste, retour arrière en cas d'erreur). Les actions ne revalident plus la fiche : cela purgeait son cache TMDB et forçait un rendu complet avant que le clic s'affiche.
+- **Fiche** : Retour en haut, titre et actions calés sur le bas de l'affiche.
+- **Thèmes** : les mots-clés TMDB de la fiche ouvrent Découvrir filtré sur ce thème (`?keyword=`), avec une pastille retirable.
+- **Calendrier** :
+  - navigation par mois, jusqu'à un an devant (`?mois=AAAA-MM`) ;
+  - rail des sorties nationales en salles des mois affichés, avec « Dans votre liste ».
+- **Journal** :
+  - cause du « dernier film en avril » : noter un film ne créait pas de visionnage, le journal s'arrêtait donc au dernier import Letterboxd (46 films manquants). Les films notés sans visionnage y entrent désormais, à la date de leur dernière mise à jour (date en pointillés), et noter un film absent du journal l'y date du jour ;
+  - « Films différents » remplacé par « Note moyenne » de l'année ;
+  - recherche par titre et filtre par genre.
+- **Réglages refaits** : profil (nom, bio, lien vers photo et bannière), échelle /10 ou /100, plateformes, notifications, import Letterboxd, bilan, mot de passe, « Tout déconnecter » (nouvelle action `logoutEverywhere`). Bouton « Réglages » ajouté sur les profils films et séries.
+- **Bilan en stories** : diapositives plein écran avec progression, tap ou flèches, maintien pour pause ; film de l'année (les aimés départagent les notes égales), avis à contre-courant (écart avec TMDB), carte finale avec le top 3 et les chiffres. Le graphique par mois n'apparaît qu'à partir de 12 films.
+- **Tendances** : les avis vides (note enregistrée avec un texte effacé) ne comptent plus comme avis.
+- **Page Amis refaite** (films et séries), en fusionnant trois propositions de design :
+  - recherche de membres, puis « Tu suis » et « Abonnés » en cartes : niveau, badge « Ami », **affinité de goûts** (anneau), Comparer, Suivre / Suivre en retour (optimiste) ;
+  - « Leurs coups de cœur, pas encore vus » : titres notés 8/10 ou plus par les personnes suivies ;
+  - « Tu suis » et « Abonnés » en lignes compactes (9 d'abord, puis « Afficher les autres »), pour tenir avec beaucoup d'amis ;
+  - le fil d'activité devient une **frise chronologique** groupée par jour (réactions et « Voir plus » conservés). Il ne montre plus que l'activité des autres ; une note seule n'a plus de verbe (« a noté »), un avis écrit s'annonce par « a donné son avis ». Une notification de réaction affiche sa propre activité à part (`?activite=`).
+- **Fiches film et série** : la colonne de gauche, plus haute que l'écran (« Ma progression »…), défile avec la page jusqu'à ce que son bas soit visible, puis se colle (`StickySide`). Avant, son bas n'apparaissait qu'en bas de page.
+- **Affinité** (`lib/affinity.ts`) : écart moyen des notes sur les titres notés par les deux, 0 point = 100 %, 2,5 points = 50 % (à partir de 3 titres en commun). Affichée aussi sur le profil public d'un membre, films et séries.
+- **Tendances en « Palmarès »** (films et séries) : n°1 de la période en hero, podium, classement en nombre pair de lignes, avis avec l'affiche du film à droite, genres en barres qui occupent toute la carte. Remplace `TrendsClient`. Les deux autres propositions (Mosaïque, La Une) sont abandonnées.
+- **Profil remis à l'échelle** (films, séries, profils publics) : bannière 460 → 300px, avatar 132 → 108px, nom 64 → 48px, stats plus compactes, favoris en cartes horizontales sur ordinateur. Suppression du bloc « 2K » qui agrandissait le profil par-dessus le zoom global. Sur mobile, les boutons passent sous le nom (ils le recouvraient) et la 5e stat prend toute la ligne.
+
 ### 2026-11-20 — Refonte « Nocturne » de toute l'application (commit `1ae318b`)
 
 Charte et règles : [`DESIGN.md`](DESIGN.md).

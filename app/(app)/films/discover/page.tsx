@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { X } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { getUserWatchProviders } from "@/lib/user-settings";
-import { fetchDiscover, fetchNowPlaying, fetchFilmLogo } from "@/lib/tmdb";
+import { fetchDiscover, fetchKeywordName, fetchNowPlaying, fetchFilmLogo } from "@/lib/tmdb";
 import { fetchForYouFilms } from "@/lib/recommendations";
 import { parseProviders } from "@/lib/watch-providers";
 import { discoverQuery, parseDiscoverParams } from "@/lib/discover-params";
@@ -32,6 +34,7 @@ export default async function DiscoverPage({
     maxYear?: string;
     minRating?: string;
     providers?: string;
+    keyword?: string;
   }>;
 }) {
   const [session, raw] = await Promise.all([getSession(), searchParams]);
@@ -41,7 +44,7 @@ export default async function DiscoverPage({
   const { params, valid } = parseDiscoverParams((k) => raw[k as keyof typeof raw], "movie");
   if (!valid) redirect(`/films/discover${discoverQuery(params)}`);
 
-  const { genre, minYear, maxYear, minRating, providers } = params;
+  const { genre, minYear, maxYear, minRating, providers, keyword } = params;
   const genreId = genre ? Number(genre) : null;
 
   // « Pour vous » n'a de sens qu'avec un compte : sinon on retombe sur Populaires.
@@ -51,7 +54,7 @@ export default async function DiscoverPage({
   // les connectés l'ont déjà sur leur accueil. On évite donc aussi les appels TMDB.
   const showHero = !session;
 
-  const [films, nowPlaying, libraryStatus, myProviders] = await Promise.all([
+  const [films, nowPlaying, libraryStatus, myProviders, keywordName] = await Promise.all([
     category === "for_you" && session
       ? fetchForYouFilms(session.userId)
       : fetchDiscover(category, {
@@ -60,10 +63,12 @@ export default async function DiscoverPage({
           maxYear,
           minRating: minRating ? Number(minRating) : undefined,
           providers: parseProviders(providers),
+          keywordId: keyword ? Number(keyword) : null,
         }),
     showHero ? fetchNowPlaying() : Promise.resolve([]),
     getFilmLibraryStatus(session?.userId ?? null),
     getUserWatchProviders(session?.userId),
+    keyword ? fetchKeywordName(Number(keyword)) : Promise.resolve(null),
   ]);
 
   // Logos officiels des films du carrousel (repli sur le titre texte si absent)
@@ -98,6 +103,14 @@ export default async function DiscoverPage({
         </h2>
       </div>
 
+      {/* Thème venu d'une fiche (mot-clé TMDB) : rappelé ici, retirable. */}
+      {keyword && (
+        <Link href={`/films/discover${discoverQuery({ ...params, keyword: "" })}`} className={styles.themeChip}>
+          Thème : {keywordName ?? `#${keyword}`}
+          <X size={13} aria-label="Retirer le thème" />
+        </Link>
+      )}
+
       <Suspense fallback={null}>
         <DiscoverFilters
           category={category}
@@ -112,7 +125,7 @@ export default async function DiscoverPage({
       </Suspense>
 
       <DiscoverGrid
-        key={`${category}-${genre}-${minYear}-${maxYear}-${minRating}-${providers}`}
+        key={`${category}-${genre}-${minYear}-${maxYear}-${minRating}-${providers}-${keyword}`}
         initialFilms={films}
         category={category}
         genre={genre}
@@ -120,6 +133,7 @@ export default async function DiscoverPage({
         maxYear={maxYear}
         minRating={minRating}
         providers={providers}
+        keyword={keyword}
         libraryStatus={libraryStatus}
         emptyMessage={
           category === "for_you"

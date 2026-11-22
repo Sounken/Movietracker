@@ -4,7 +4,8 @@ import Image from "next/image";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { getCalendar, type CalendarEntry } from "@/lib/calendar";
-import { fetchFilmDetail, fetchSeriesDetail } from "@/lib/tmdb";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { fetchFilmDetail, fetchFrenchReleases, fetchSeriesDetail } from "@/lib/tmdb";
 import ReminderToggle from "../../components/ReminderToggle";
 import styles from "./calendrier.module.css";
 
@@ -23,6 +24,10 @@ const DAY_SHORT = fmt({ day: "numeric", month: "short" });
 const MONTH_YEAR = fmt({ month: "long", year: "numeric" });
 
 const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
+const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Mois atteignables : le calendrier connaît les sorties à un an. */
+const MAX_MONTH_OFFSET = 11;
 const hrefOf = (e: CalendarEntry) => (e.media === "tv" ? `/series/${e.tmdbId}` : `/film/${e.tmdbId}`);
 
 /** Jours entre aujourd'hui et la date, en libellé lisible. */
@@ -48,32 +53,63 @@ function KindBadge({ kind }: { kind: CalendarEntry["kind"] }) {
   return <span className={`${styles.badge} ${styles[kind]}`}>{KIND_LABEL[kind]}</span>;
 }
 
-/** Affiche datée des rails « Plus tard » et « Sorti récemment ». */
-function DatedPoster({ entry }: { entry: CalendarEntry }) {
-  const d = asDate(entry.date);
+/** Affiche datée des rails (« Plus tard », sorties du mois, « Sorti récemment »). */
+function DatedPoster({
+  href,
+  posterUrl,
+  title,
+  date,
+  children,
+}: {
+  href: string;
+  posterUrl: string;
+  title: string;
+  date: string;
+  children: React.ReactNode;
+}) {
+  const d = asDate(date);
   return (
-    <Link href={hrefOf(entry)} className={styles.railCard}>
+    <Link href={href} className={styles.railCard}>
       <span className={styles.railPoster}>
-        {entry.posterUrl && <Image src={entry.posterUrl} alt="" fill sizes="150px" style={{ objectFit: "cover" }} />}
+        {posterUrl && <Image src={posterUrl} alt="" fill sizes="150px" style={{ objectFit: "cover" }} />}
         <span className={styles.dateChip}>
           <b>{d.getUTCDate()}</b>
           {fmt({ month: "short" }).format(d).replace(".", "")}
         </span>
       </span>
-      <span className={styles.railTitle}>{entry.title}</span>
-      <span className={styles.railMeta}>
-        <KindBadge kind={entry.kind} />
-        {entry.detail && <span className={styles.detail}>{entry.detail.split(" · ")[0]}</span>}
-      </span>
+      <span className={styles.railTitle}>{title}</span>
+      <span className={styles.railMeta}>{children}</span>
     </Link>
   );
 }
 
-export default async function CalendarPage() {
-  const session = await getSession();
+function EntryPoster({ entry }: { entry: CalendarEntry }) {
+  return (
+    <DatedPoster href={hrefOf(entry)} posterUrl={entry.posterUrl} title={entry.title} date={entry.date}>
+      <KindBadge kind={entry.kind} />
+      {entry.detail && <span className={styles.detail}>{entry.detail.split(" · ")[0]}</span>}
+    </DatedPoster>
+  );
+}
+
+export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ mois?: string }> }) {
+  const [session, { mois }] = await Promise.all([getSession(), searchParams]);
   if (!session) redirect("/login");
 
   const { today, upcoming, recent } = await getCalendar(session.userId);
+
+  // Mois affiché (`?mois=AAAA-MM`), borné entre le mois en cours et un an plus tard
+  const [y, m] = today.split("-").map(Number);
+  const asked = /^\d{4}-\d{2}$/.test(mois ?? "") ? mois!.split("-").map(Number) : null;
+  const offset = asked
+    ? Math.min(MAX_MONTH_OFFSET, Math.max(0, (asked[0] - y) * 12 + (asked[1] - m)))
+    : 0;
+  const monthParam = (o: number) => {
+    const d = new Date(Date.UTC(y, m - 1 + o, 1));
+    return o === 0 ? "/films/calendrier" : `/films/calendrier?mois=${isoDay(d).slice(0, 7)}`;
+  };
+  const rangeStart = isoDay(new Date(Date.UTC(y, m - 1 + offset, 1)));
+  const rangeEnd = isoDay(new Date(Date.UTC(y, m + 1 + offset, 0)));
   const next = upcoming[0] ?? null;
 
   // Fond et résumé du prochain rendez-vous (fiches déjà en cache TMDB)
@@ -83,17 +119,21 @@ export default async function CalendarPage() {
       : await fetchSeriesDetail(next.tmdbId).catch(() => null)
     : null;
 
-  // Agenda : le mois en cours et le suivant
-  const [y, m] = today.split("-").map(Number);
-  const months = [0, 1].map((offset) => {
-    const date = new Date(Date.UTC(y, m - 1 + offset, 1));
+  // Sorties françaises en salles sur les deux mois affichés, par date
+  const releases = (await fetchFrenchReleases(rangeStart, rangeEnd)).sort((a, b) =>
+    a.releaseDate.localeCompare(b.releaseDate),
+  );
+
+  // Agenda : le mois choisi et le suivant
+  const months = [offset, offset + 1].map((o) => {
+    const date = new Date(Date.UTC(y, m - 1 + o, 1));
     return { label: MONTH_YEAR.format(date), cells: monthCells(date.getUTCFullYear(), date.getUTCMonth()) };
   });
-  const agendaEnd = new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
   const byDay = new Map<string, CalendarEntry[]>();
   for (const e of upcoming) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
-  const later = upcoming.filter((e) => e.date > agendaEnd);
+  const later = upcoming.filter((e) => e.date > rangeEnd);
   const queue = upcoming.slice(1, 5);
+  const mine = new Set(upcoming.filter((e) => e.media === "movie").map((e) => e.tmdbId));
 
   const empty = upcoming.length === 0 && recent.length === 0;
 
@@ -160,14 +200,45 @@ export default async function CalendarPage() {
           </p>
         </div>
 
-        {empty ? (
+        {empty && (
           <div className={styles.empty}>
             Rien à l&apos;horizon. Ajoutez un film pas encore sorti à « À voir » (ou activez « Me prévenir » sur sa
             fiche), et suivez une série en cours : leurs dates apparaîtront ici.
           </div>
-        ) : (
-          <>
-            {/* Agenda : mois en cours et suivant */}
+        )}
+
+        {/* Navigation entre les mois */}
+        <nav className={styles.monthNav} aria-label="Changer de mois">
+          {offset > 0 ? (
+            <Link href={monthParam(offset - 1)} className={styles.navBtn} aria-label="Mois précédent" scroll={false}>
+              <ChevronLeft size={18} />
+            </Link>
+          ) : (
+            <span className={`${styles.navBtn} ${styles.navOff}`} aria-hidden>
+              <ChevronLeft size={18} />
+            </span>
+          )}
+          {offset < MAX_MONTH_OFFSET ? (
+            <Link href={monthParam(offset + 1)} className={styles.navBtn} aria-label="Mois suivant" scroll={false}>
+              <ChevronRight size={18} />
+            </Link>
+          ) : (
+            <span className={`${styles.navBtn} ${styles.navOff}`} aria-hidden>
+              <ChevronRight size={18} />
+            </span>
+          )}
+          <span className={styles.navLabel}>
+            {months[0].label.split(" ")[0]} – {months[1].label}
+          </span>
+          {offset > 0 && (
+            <Link href={monthParam(0)} className={styles.navToday} scroll={false}>
+              Aujourd&apos;hui
+            </Link>
+          )}
+        </nav>
+
+        <>
+            {/* Agenda : mois choisi et suivant */}
             <div className={styles.agenda}>
               {months.map((month) => (
                 <section key={month.label} className={styles.monthCard}>
@@ -208,25 +279,42 @@ export default async function CalendarPage() {
               ))}
             </div>
 
-            {later.length > 0 && (
+            {releases.length > 0 && (
               <section className={styles.railBlock}>
-                <h3 className={styles.blockTitle}>Plus tard</h3>
+                <h3 className={styles.blockTitle}>En salles en {months[0].label.split(" ")[0]} et {months[1].label.split(" ")[0]}</h3>
+                <p className={styles.blockLead}>Toutes les sorties nationales en France, pas seulement les vôtres.</p>
                 <div className={styles.rail}>
-                  {later.map((e) => <DatedPoster key={`${e.media}-${e.tmdbId}-${e.detail}`} entry={e} />)}
+                  {releases.map((f) => (
+                    <DatedPoster key={f.id} href={`/film/${f.id}`} posterUrl={f.posterUrl} title={f.title} date={f.releaseDate}>
+                      {mine.has(f.id) ? (
+                        <span className={`${styles.badge} ${styles.cinema}`}>Dans votre liste</span>
+                      ) : (
+                        <span className={styles.detail}>{DAY_SHORT.format(asDate(f.releaseDate))}</span>
+                      )}
+                    </DatedPoster>
+                  ))}
                 </div>
               </section>
             )}
 
-            {recent.length > 0 && (
+            {later.length > 0 && (
               <section className={styles.railBlock}>
-                <h3 className={styles.blockTitle}>Sorti ces 7 derniers jours</h3>
+                <h3 className={styles.blockTitle}>Plus tard</h3>
                 <div className={styles.rail}>
-                  {recent.map((e) => <DatedPoster key={`${e.media}-${e.tmdbId}-${e.detail}`} entry={e} />)}
+                  {later.map((e) => <EntryPoster key={`${e.media}-${e.tmdbId}-${e.detail}`} entry={e} />)}
                 </div>
               </section>
             )}
-          </>
-        )}
+
+            {offset === 0 && recent.length > 0 && (
+              <section className={styles.railBlock}>
+                <h3 className={styles.blockTitle}>Sorti ces 7 derniers jours</h3>
+                <div className={styles.rail}>
+                  {recent.map((e) => <EntryPoster key={`${e.media}-${e.tmdbId}-${e.detail}`} entry={e} />)}
+                </div>
+              </section>
+            )}
+        </>
       </div>
     </div>
   );

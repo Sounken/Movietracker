@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { prisma } from "@/lib/db";
 import { Rating } from "@/lib/rating-scale";
-import type { TmdbCastMember, TmdbFilmCard, TmdbSeriesDetail } from "@/lib/tmdb";
+import type { TmdbCastMember, TmdbFilmCard, TmdbKeyword, TmdbSeriesDetail } from "@/lib/tmdb";
 import type { ReviewCard } from "@/lib/reviews";
 import type { AssistantState } from "@/lib/rating-assistant";
 import { saveSeriesRating, deleteSeriesRating } from "@/app/actions/series";
@@ -11,7 +11,7 @@ import TrailerSection from "../../components/TrailerSection";
 import AwardsAsync from "../../components/AwardsAsync";
 import ExternalLinks from "../../components/ExternalLinks";
 import { DetailCard, PosterRail, RatingsCard } from "../../components/sheet/SheetParts";
-import { BackButton, HeroActions, MyRating, ReviewsBlock, SectionTabs } from "../../components/sheet/SheetClient";
+import { BackButton, HeroActions, MyRating, ReviewsBlock, SectionTabs, StickySide } from "../../components/sheet/SheetClient";
 import SeasonTracker from "./SeasonTracker";
 import styles from "../../components/sheet/sheet.module.css";
 
@@ -26,7 +26,7 @@ type Props = {
   facts: { k: string; v: React.ReactNode }[];
   externalIds: Parameters<typeof ExternalLinks>[0]["ids"] & { wikidataId: string | null };
   cast: TmdbCastMember[];
-  keywords: string[];
+  keywords: TmdbKeyword[];
   providers: Parameters<typeof WatchProvidersSection>[0]["providers"];
   myProviders: Parameters<typeof WatchProvidersSection>[0]["mine"];
   reviews: ReviewCard[];
@@ -130,7 +130,7 @@ export default async function SeriesSheet(p: Props) {
       </section>
 
       <div className={styles.body}>
-        <aside className={styles.side}>
+        <StickySide className={styles.side}>
           <div className={styles.poster}>
             {series.posterUrl && <Image src={series.posterUrl} alt={series.name} fill sizes="320px" priority style={{ objectFit: "cover" }} />}
           </div>
@@ -174,7 +174,7 @@ export default async function SeriesSheet(p: Props) {
               compact
             />
           </div>
-        </aside>
+        </StickySide>
 
         <div className={styles.main}>
           <SectionTabs sections={sections} />
@@ -185,10 +185,22 @@ export default async function SeriesSheet(p: Props) {
               {series.tagline && <p className={styles.tagline}>{series.tagline}</p>}
               <p className={styles.synopsis}>{series.overview || "Aucun synopsis disponible."}</p>
               {p.keywords.length > 0 && (
-                <div className={styles.chips}>
-                  {p.keywords.slice(0, 6).map((k) => (
-                    <span key={k} className={styles.chip}>{k}</span>
-                  ))}
+                <div className={styles.themes}>
+                  {/* Mots-clés TMDB (en anglais) : chacun ouvre Découvrir filtré
+                      sur ce thème. */}
+                  <div className={styles.eyebrow}>Thèmes</div>
+                  <div className={styles.chips}>
+                    {p.keywords.slice(0, 6).map((k) => (
+                      <Link
+                        key={k.id}
+                        href={`/series/discover?keyword=${k.id}`}
+                        className={`${styles.chip} ${styles.chipLink}`}
+                        title={`D'autres séries sur ce thème`}
+                      >
+                        {k.name}
+                      </Link>
+                    ))}
+                  </div>
                 </div>
               )}
               {/* Même place que sur la fiche film : elle comble la colonne du

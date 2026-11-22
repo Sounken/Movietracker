@@ -37,7 +37,7 @@ const SYSTEM_ICON: Record<string, string> = { release: "🎬", episode: "📺", 
 function notificationHref(n: Notification): string {
   if (n.type === "reaction" && n.activity) {
     const feed = n.activity.media === "tv" ? "/series/friends" : "/friends";
-    return `${feed}#activite-${n.activity.id}`;
+    return `${feed}?activite=${n.activity.id}#activite-${n.activity.id}`;
   }
   if (n.tmdbId) return n.media === "tv" ? `/series/${n.tmdbId}` : `/film/${n.tmdbId}`;
   return n.actor ? `/user/${n.actor.id}` : "#";

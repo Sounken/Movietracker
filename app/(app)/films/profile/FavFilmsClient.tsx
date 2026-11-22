@@ -67,27 +67,39 @@ export default function FavFilmsClient({
   const pickFilm = (film: SearchResult) => {
     if (editPos === null) return;
     const pos = editPos;
+    // Optimiste : l'affiche apparaît et la recherche se ferme au clic ; en cas
+    // d'échec on remet les emplacements tels qu'ils étaient.
+    const previous = slots;
+    setSlots((prev) =>
+      prev.map((s) =>
+        s.position === pos
+          ? { position: pos, tmdbId: film.id, title: film.title, posterUrl: film.posterUrl, year: film.year }
+          : s.tmdbId === film.id
+          ? { ...s, tmdbId: null, title: null, posterUrl: null, year: null }
+          : s
+      )
+    );
+    closeSearch();
     startTransition(async () => {
-      await save(pos, film.id);
-      setSlots((prev) =>
-        prev.map((s) =>
-          s.position === pos
-            ? { position: pos, tmdbId: film.id, title: film.title, posterUrl: film.posterUrl, year: film.year }
-            : s.tmdbId === film.id
-            ? { ...s, tmdbId: null, title: null, posterUrl: null, year: null }
-            : s
-        )
-      );
-      closeSearch();
+      try {
+        await save(pos, film.id);
+      } catch {
+        setSlots(previous);
+      }
     });
   };
 
   const removeFilm = (pos: 1 | 2 | 3 | 4) => {
+    const previous = slots;
+    setSlots((prev) =>
+      prev.map((s) => (s.position === pos ? { ...s, tmdbId: null, title: null, posterUrl: null, year: null } : s))
+    );
     startTransition(async () => {
-      await save(pos, null);
-      setSlots((prev) =>
-        prev.map((s) => (s.position === pos ? { ...s, tmdbId: null, title: null, posterUrl: null, year: null } : s))
-      );
+      try {
+        await save(pos, null);
+      } catch {
+        setSlots(previous);
+      }
     });
   };
 

@@ -64,7 +64,7 @@ export async function toggleReaction(activityId: string, emoji: string): Promise
             payload: {
               title: `${actor} a réagi ${emoji}`,
               body: title ? `À votre activité sur ${title}.` : "À votre activité.",
-              url: `${feed}#activite-${activityId}`,
+              url: `${feed}?activite=${activityId}#activite-${activityId}`,
               tag: `reaction:${activityId}`,
             },
           },
@@ -84,5 +84,5 @@ export async function toggleReaction(activityId: string, emoji: string): Promise
 export async function loadMoreActivity(media: ActivityMedia, before: string) {
   const session = await getSession();
   if (!session) throw new Error("Non authentifié");
-  return getFeed(session.userId, media === "tv" ? "tv" : "movie", before);
+  return getFeed(session.userId, media === "tv" ? "tv" : "movie", before, { onlyOthers: true });
 }

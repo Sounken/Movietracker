@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { getFilmCards } from "@/lib/films";
 import { Rating } from "@/lib/rating-scale";
 import { formatHours } from "../home-data";
+import JournalFilters from "./JournalFilters";
 import styles from "./journal.module.css";
 
 export const metadata: Metadata = { title: "Journal", robots: { index: false } };
@@ -46,71 +47,109 @@ function yearGrid(year: number, counts: Map<string, number>, today: string) {
   return { weeks, months };
 }
 
+/** Une ligne du journal : un visionnage daté, ou un film noté sans date. */
+type Entry = {
+  id: string;
+  tmdbId: number;
+  watchedAt: Date;
+  note: string | null;
+  /** Film noté ou vu sans visionnage daté : date de sa dernière mise à jour. */
+  approx: boolean;
+};
+
 export default async function JournalPage({
   searchParams,
 }: {
-  searchParams: Promise<{ apres?: string }>;
+  searchParams: Promise<{ q?: string; genre?: string; limite?: string }>;
 }) {
-  const [session, { apres }] = await Promise.all([getSession(), searchParams]);
+  const [session, params] = await Promise.all([getSession(), searchParams]);
   if (!session) redirect("/login");
   const userId = session.userId;
+  const query = (params.q ?? "").trim().slice(0, 80);
+  const genre = (params.genre ?? "").slice(0, 40);
+  const limit = Math.min(5000, Math.max(PAGE_SIZE, Number(params.limite) || PAGE_SIZE));
   const now = new Date();
   const year = now.getUTCFullYear();
   const yearStart = new Date(Date.UTC(year, 0, 1));
   const monthStart = new Date(Date.UTC(year, now.getUTCMonth(), 1));
   const today = dayKey(now);
 
-  // Pagination par curseur : « Plus anciens » repart de la dernière ligne
-  // affichée. Un curseur inconnu ou d'un autre compte retombe sur le début.
-  const cursor = apres
-    ? await prisma.filmWatch.findFirst({ where: { id: apres, userId }, select: { id: true } })
-    : null;
-
-  const [rows, yearWatches, total] = await Promise.all([
+  // Tout le journal d'un coup : quelques centaines de lignes légères, et la
+  // recherche comme les genres portent sur l'ensemble.
+  const [watches, films] = await Promise.all([
     prisma.filmWatch.findMany({
       where: { userId },
       orderBy: [{ watchedAt: "desc" }, { createdAt: "desc" }, { id: "desc" }],
-      take: PAGE_SIZE + 1,
-      ...(cursor ? { cursor: { id: cursor.id }, skip: 1 } : {}),
-      select: { id: true, tmdbId: true, watchedAt: true, note: true, createdAt: true },
+      select: { id: true, tmdbId: true, watchedAt: true, note: true },
     }),
-    // Toute l'année en cours, pour les chiffres et la frise
-    prisma.filmWatch.findMany({
-      where: { userId, watchedAt: { gte: yearStart } },
-      select: { tmdbId: true, watchedAt: true },
-    }),
-    prisma.filmWatch.count({ where: { userId } }),
-  ]);
-  const hasMore = rows.length > PAGE_SIZE;
-  const watches = rows.slice(0, PAGE_SIZE);
-  const tmdbIds = [...new Set([...watches.map((w) => w.tmdbId), ...yearWatches.map((w) => w.tmdbId)])];
-
-  // Un visionnage est un revisionnage s'il n'est pas le premier du film, y
-  // compris quand le premier est sur une page plus ancienne.
-  const [cards, entries, firsts] = await Promise.all([
-    getFilmCards(watches.map((w) => w.tmdbId)),
     prisma.userFilm.findMany({
-      where: { userId, tmdbId: { in: tmdbIds } },
-      select: { tmdbId: true, rating: true, runtime: true },
-    }),
-    prisma.filmWatch.findMany({
-      where: { userId, tmdbId: { in: watches.map((w) => w.tmdbId) } },
-      orderBy: [{ watchedAt: "asc" }, { createdAt: "asc" }, { id: "asc" }],
-      distinct: ["tmdbId"],
-      select: { id: true },
+      where: { userId, OR: [{ rating: { not: null } }, { watched: true }] },
+      select: { tmdbId: true, rating: true, runtime: true, watchedAt: true, updatedAt: true },
     }),
   ]);
-  const ratingOf = new Map(entries.map((e) => [e.tmdbId, e.rating]));
-  const runtimeOf = new Map(entries.map((e) => [e.tmdbId, e.runtime ?? 0]));
-  const firstIds = new Set(firsts.map((f) => f.id));
 
-  // ——— Chiffres de l'année ———
+  // Les films notés sans visionnage daté (avant que noter ne date le film)
+  // entrent aussi au journal, à la date de leur dernière mise à jour : sinon
+  // il s'arrêtait au dernier import Letterboxd.
+  const logged = new Set(watches.map((w) => w.tmdbId));
+  const undated: Entry[] = films
+    .filter((f) => !logged.has(f.tmdbId))
+    .map((f) => {
+      const d = f.watchedAt ?? f.updatedAt;
+      return {
+        id: `u${f.tmdbId}`,
+        tmdbId: f.tmdbId,
+        watchedAt: new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())),
+        note: null,
+        approx: !f.watchedAt,
+      };
+    });
+  const all: Entry[] = [...watches.map((w) => ({ ...w, approx: false })), ...undated].sort(
+    (a, b) => b.watchedAt.getTime() - a.watchedAt.getTime(),
+  );
+
+  const cards = await getFilmCards([...new Set(all.map((e) => e.tmdbId))]);
+  const ratingOf = new Map(films.map((e) => [e.tmdbId, e.rating]));
+  const runtimeOf = new Map(films.map((e) => [e.tmdbId, e.runtime ?? 0]));
+
+  // Un visionnage est un revisionnage s'il n'est pas le premier du film.
+  const firstIds = new Set<string>();
+  const seenFilm = new Set<number>();
+  for (const e of [...all].reverse()) {
+    if (!seenFilm.has(e.tmdbId)) firstIds.add(e.id);
+    seenFilm.add(e.tmdbId);
+  }
+
+  // ——— Filtres : titre (accents ignorés) et genre ———
+  const fold = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const genreCount = new Map<string, number>();
+  for (const id of new Set(all.map((e) => e.tmdbId))) {
+    for (const g of cards.get(id)?.genres ?? []) genreCount.set(g, (genreCount.get(g) ?? 0) + 1);
+  }
+  const genres = [...genreCount].sort((a, b) => b[1] - a[1]).map(([g]) => g);
+  const filtered = all.filter((e) => {
+    const card = cards.get(e.tmdbId);
+    if (genre && !card?.genres.includes(genre)) return false;
+    if (query && !fold(card?.title ?? "").includes(fold(query))) return false;
+    return true;
+  });
+  const filtering = Boolean(query || genre);
+  const shown = filtered.slice(0, limit);
+  const hasMore = filtered.length > limit;
+  const total = all.length;
+
+  // ——— Chiffres de l'année (toujours sur tout le journal) ———
+  const yearWatches = all.filter((e) => e.watchedAt >= yearStart);
   const minutes = (list: { tmdbId: number }[]) => list.reduce((s, w) => s + (runtimeOf.get(w.tmdbId) ?? 0), 0);
   const yearMinutes = minutes(yearWatches);
+  const yearRatings = [...new Set(yearWatches.map((w) => w.tmdbId))]
+    .map((id) => ratingOf.get(id))
+    .filter((r): r is number => r != null);
+  const avgRating = yearRatings.length ? yearRatings.reduce((a, b) => a + b, 0) / yearRatings.length : null;
   const stats = [
     { label: `Visionnages ${year}`, value: yearWatches.length },
     { label: "Ce mois-ci", value: yearWatches.filter((w) => w.watchedAt >= monthStart).length },
-    { label: "Films différents", value: new Set(yearWatches.map((w) => w.tmdbId)).size },
+    { label: `Note moyenne ${year}`, value: avgRating != null ? <Rating value={Math.round(avgRating * 10) / 10} /> : "—" },
     { label: "Devant l'écran", value: yearMinutes > 0 ? formatHours(yearMinutes) : "—" },
   ];
 
@@ -125,14 +164,22 @@ export default async function JournalPage({
   const bestDay = [...counts].sort((a, b) => b[1] - a[1])[0];
 
   // ——— Regroupement par mois, dans l'ordre d'affichage ———
-  const months: { key: string; name: string; year: number; items: typeof watches }[] = [];
-  for (const w of watches) {
+  const months: { key: string; name: string; year: number; items: Entry[] }[] = [];
+  for (const w of shown) {
     const key = w.watchedAt.toISOString().slice(0, 7);
     if (months.at(-1)?.key !== key) {
       months.push({ key, name: MONTH_NAME.format(w.watchedAt), year: w.watchedAt.getUTCFullYear(), items: [] });
     }
     months.at(-1)!.items.push(w);
   }
+
+  const moreHref = () => {
+    const q = new URLSearchParams();
+    if (query) q.set("q", query);
+    if (genre) q.set("genre", genre);
+    q.set("limite", String(limit + PAGE_SIZE));
+    return `/films/journal?${q}`;
+  };
 
   return (
     <div className={styles.page}>
@@ -219,6 +266,15 @@ export default async function JournalPage({
             </div>
           </section>
 
+          <JournalFilters query={query} genre={genre} genres={genres} />
+          {filtering && (
+            <p className={styles.resultCount}>
+              {filtered.length === 0
+                ? "Aucun film du journal ne correspond."
+                : `${filtered.length} visionnage${filtered.length > 1 ? "s" : ""} trouvé${filtered.length > 1 ? "s" : ""}`}
+            </p>
+          )}
+
           {/* Mois par mois */}
           {months.map((month) => {
             const monthMinutes = minutes(month.items);
@@ -250,7 +306,10 @@ export default async function JournalPage({
                                 loading={i < 6 ? "eager" : undefined}
                               />
                             )}
-                            <span className={styles.date}>
+                            <span
+                              className={`${styles.date} ${w.approx ? styles.dateApprox : ""}`}
+                              title={w.approx ? "Noté sans date de visionnage : date de la note" : undefined}
+                            >
                               <b>{w.watchedAt.getUTCDate()}</b>
                               {WEEKDAY.format(w.watchedAt).replace(".", "")}
                             </span>
@@ -274,7 +333,7 @@ export default async function JournalPage({
 
           {hasMore && (
             <div className={styles.more}>
-              <Link href={`/films/journal?apres=${watches.at(-1)!.id}`} className={styles.moreBtn}>
+              <Link href={moreHref()} className={styles.moreBtn} scroll={false}>
                 Plus anciens
               </Link>
             </div>

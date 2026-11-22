@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/db";
 
@@ -18,8 +17,8 @@ export async function toggleReminder(tmdbId: number): Promise<boolean> {
     await prisma.releaseReminder.create({ data: { userId: session.userId, tmdbId } });
   }
 
-  revalidatePath(`/film/${tmdbId}`);
-  revalidatePath("/films/calendrier");
-  revalidatePath("/series/calendrier");
+  // Le bouton a déjà basculé et renvoie l'état réel ; les calendriers sont
+  // dynamiques. Pas de revalidation, donc pas de rendu complet de la page
+  // courante dans la réponse.
   return !existing;
 }

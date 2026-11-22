@@ -396,6 +396,109 @@
   overflow: hidden;
 }
 
+/* ——— Recherche et genres ——— */
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+  transition: opacity 0.15s;
+}
+
+.filters[data-pending] {
+  opacity: 0.7;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+  height: 44px;
+  padding: 0 14px 0 16px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--ink-dim);
+  transition: border-color 0.15s;
+}
+
+.search:focus-within {
+  border-color: rgba(var(--accent-rgb), 0.5);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  outline: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.searchClear {
+  display: inline-flex;
+  padding: 4px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(244, 236, 226, 0.08);
+  color: var(--ink-dim);
+  cursor: pointer;
+}
+
+.genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.genre,
+.genreMore {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-dim);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.genre:hover,
+.genreMore:hover {
+  border-color: rgba(var(--accent-rgb), 0.45);
+  color: var(--ink);
+}
+
+.genreOn {
+  background: rgba(var(--accent-rgb), 0.14);
+  border-color: rgba(var(--accent-rgb), 0.5);
+  color: var(--accent-soft);
+}
+
+.genreMore {
+  border-style: dashed;
+}
+
+.resultCount {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+
+/* Film noté sans date de visionnage : la date est celle de la note */
+.dateApprox {
+  border-style: dashed;
+}
+
 .more {
   display: flex;
   justify-content: center;

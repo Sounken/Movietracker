@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { X } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { getUserWatchProviders } from "@/lib/user-settings";
-import { fetchDiscoverSeries, fetchOnTheAirSeries, fetchSeriesLogo } from "@/lib/tmdb";
+import { fetchDiscoverSeries, fetchKeywordName, fetchOnTheAirSeries, fetchSeriesLogo } from "@/lib/tmdb";
 import { fetchForYouSeries } from "@/lib/recommendations";
 import { parseProviders } from "@/lib/watch-providers";
 import { discoverQuery, parseDiscoverParams } from "@/lib/discover-params";
@@ -33,6 +35,7 @@ export default async function SeriesDiscoverPage({
     maxYear?: string;
     minRating?: string;
     providers?: string;
+    keyword?: string;
   }>;
 }) {
   const [session, raw] = await Promise.all([getSession(), searchParams]);
@@ -41,7 +44,7 @@ export default async function SeriesDiscoverPage({
   const { params, valid } = parseDiscoverParams((k) => raw[k as keyof typeof raw], "tv");
   if (!valid) redirect(`/series/discover${discoverQuery(params)}`);
 
-  const { genre, anime, minYear, maxYear, minRating, providers } = params;
+  const { genre, anime, minYear, maxYear, minRating, providers, keyword } = params;
 
   // Sans compte, « Pour vous » n'a rien sur quoi se baser : on retombe sur Populaires.
   const category = params.category === "for_you" && !session ? "popular" : params.category;
@@ -50,7 +53,7 @@ export default async function SeriesDiscoverPage({
   // « Découvrir » côté films : les connectés l'ont déjà sur leur accueil.
   const showHero = !session;
 
-  const [series, onAir, libraryStatus, myProviders] = await Promise.all([
+  const [series, onAir, libraryStatus, myProviders, keywordName] = await Promise.all([
     category === "for_you" && session
       ? fetchForYouSeries(session.userId)
       : fetchDiscoverSeries(category, {
@@ -60,10 +63,12 @@ export default async function SeriesDiscoverPage({
           maxYear,
           minRating: minRating ? Number(minRating) : undefined,
           providers: parseProviders(providers),
+          keywordId: keyword ? Number(keyword) : null,
         }),
     showHero ? fetchOnTheAirSeries() : Promise.resolve([]),
     getSeriesLibraryStatus(session?.userId ?? null),
     getUserWatchProviders(session?.userId),
+    keyword ? fetchKeywordName(Number(keyword)) : Promise.resolve(null),
   ]);
 
   const heroLogos = Object.fromEntries(
@@ -94,6 +99,14 @@ export default async function SeriesDiscoverPage({
         </h2>
       </div>
 
+      {/* Thème venu d'une fiche (mot-clé TMDB) : rappelé ici, retirable. */}
+      {keyword && (
+        <Link href={`/series/discover${discoverQuery({ ...params, keyword: "" })}`} className={styles.themeChip}>
+          Thème : {keywordName ?? `#${keyword}`}
+          <X size={13} aria-label="Retirer le thème" />
+        </Link>
+      )}
+
       <Suspense fallback={null}>
         <SeriesDiscoverFilters
           category={category}
@@ -109,7 +122,7 @@ export default async function SeriesDiscoverPage({
       </Suspense>
 
       <SeriesDiscoverGrid
-        key={`${category}-${genre}-${anime}-${minYear}-${maxYear}-${minRating}-${providers}`}
+        key={`${category}-${genre}-${anime}-${minYear}-${maxYear}-${minRating}-${providers}-${keyword}`}
         initialSeries={series}
         category={category}
         genre={genre}
@@ -118,6 +131,7 @@ export default async function SeriesDiscoverPage({
         maxYear={maxYear}
         minRating={minRating}
         providers={providers}
+        keyword={keyword}
         libraryStatus={libraryStatus}
         emptyMessage={
           category === "for_you"

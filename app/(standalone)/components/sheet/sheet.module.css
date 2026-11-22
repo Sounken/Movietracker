@@ -48,13 +48,15 @@
     linear-gradient(180deg, rgba(var(--bg-rgb), 0.55) 0%, rgba(var(--bg-rgb), 0) 22%);
 }
 
-/* Le texte laisse la place à l'affiche : il démarre après sa colonne, et
-   commence à la même hauteur qu'elle (112px du haut du hero, sous
-   l'en-tête) — le bouton Retour et le haut de l'affiche sont alignés. */
+/* Le texte laisse la place à l'affiche : il démarre après sa colonne et
+   occupe exactement sa hauteur (112px du haut du hero, 480px de haut). Le
+   bouton Retour s'aligne sur le haut de l'affiche, le reste se cale en bas
+   sur le bas de l'affiche — plus de grand vide sous les actions. */
 .heroText {
   position: absolute;
   left: calc(24px + 320px + 48px);
   top: 112px;
+  height: 480px;
   right: 420px;
   z-index: 5;
   display: flex;
@@ -95,6 +97,8 @@
 }
 
 .kicker {
+  /* Pousse le bloc titre + actions en bas de la colonne (cf. .heroText) */
+  margin-top: auto;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -706,6 +710,12 @@
   margin-top: 6px;
 }
 
+.themes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .chip {
   height: 32px;
   padding: 0 14px;
@@ -714,6 +724,17 @@
   display: inline-flex;
   align-items: center;
   font-size: 13px;
+}
+
+.chipLink {
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.chipLink:hover {
+  border-color: rgba(var(--accent-rgb), 0.5);
+  background: rgba(var(--accent-rgb), 0.1);
 }
 
 .facts {
@@ -1333,6 +1354,7 @@
   .heroText {
     position: relative;
     inset: auto;
+    height: auto;
     padding: 96px 18px 22px;
     gap: 12px;
   }

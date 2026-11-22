@@ -7,12 +7,15 @@ import { fetchFilmDetail } from "@/lib/tmdb";
 import { parseWatchDate, syncLatestWatch, WATCH_NOTE_MAX_LENGTH } from "@/lib/journal";
 import { forgetWatch, recordWatch, track } from "@/lib/activity";
 
-function revalidateJournal(tmdbId: number) {
+function revalidateJournal() {
   revalidatePath("/films");
   revalidatePath("/films/journal");
   revalidatePath("/films/profile");
   revalidatePath("/films/watchlist");
-  revalidatePath(`/film/${tmdbId}`);
+  // Pas la fiche elle-même : elle est rendue dynamiquement (session) et ses
+  // données TMDB ne dépendent pas des actions de l'utilisateur. La revalider
+  // purgeait son cache TMDB et forçait un rendu complet dans la réponse de
+  // l'action — d'où des clics qui semblaient ne rien faire pendant une seconde.
 }
 
 /**
@@ -54,7 +57,7 @@ export async function logFilmWatch(tmdbId: number, date: string, note: string = 
   // Revu s'il existe un autre visionnage, même plus récent (saisie a posteriori).
   const others = await prisma.filmWatch.count({ where: { userId, tmdbId, id: { not: watch.id } } });
   await track(recordWatch(userId, tmdbId, watch.id, others > 0));
-  revalidateJournal(tmdbId);
+  revalidateJournal();
 }
 
 /** Retire une ligne du journal. Le film reste vu et noté. */
@@ -71,5 +74,5 @@ export async function deleteFilmWatch(id: string) {
   await track(forgetWatch(id));
   await prisma.filmWatch.delete({ where: { id } });
   await syncLatestWatch(session.userId, watch.tmdbId);
-  revalidateJournal(watch.tmdbId);
+  revalidateJournal();
 }

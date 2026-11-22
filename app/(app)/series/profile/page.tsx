@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
-import { Tv, Star, Clapperboard, Heart, ClipboardList } from "lucide-react";
+import Link from "next/link";
+import { Tv, Star, Clapperboard, Heart, ClipboardList, Settings } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { getSeriesCards } from "@/lib/series";
@@ -84,6 +85,12 @@ export default async function SeriesProfilePage() {
         levelInfo={levelInfo}
         joinedYear={joinedYear}
         ratingScale={toRatingScale(user.ratingScale)}
+        extraActions={
+          <Link href="/settings" className={`${styles.btnImport} ${styles.btnBilan}`} title="Réglages">
+            <Settings size={15} />
+            <span className={styles.btnImportLabel}>Réglages</span>
+          </Link>
+        }
       />
 
       {/* Stats séries */}

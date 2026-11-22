@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { Clapperboard, Star, Clock, Heart, ClipboardList, ArrowUp, Sparkles } from "lucide-react";
+import { Clapperboard, Star, Clock, Heart, ClipboardList, ArrowUp, Sparkles, Settings } from "lucide-react";
 import type { UserFilm } from "@/app/generated/prisma/client";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/db";
@@ -180,6 +180,10 @@ export default async function ProfilePage() {
               <span className={styles.btnImportLabel}>Bilan {new Date().getFullYear()}</span>
             </Link>
             <ImportButton />
+            <Link href="/settings" className={`${styles.btnImport} ${styles.btnBilan}`} title="Réglages">
+              <Settings size={15} />
+              <span className={styles.btnImportLabel}>Réglages</span>
+            </Link>
           </>
         }
       />

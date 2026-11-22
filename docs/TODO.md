@@ -19,6 +19,7 @@ Légende : 🟢 simple · 🟡 moyen · 🔴 gros, à cadrer · `[?]` décision 
 
 ## 🎨 Produit et design
 
+- [ ] 🟢 **Image partagée du bilan** (`/api/bilan/image`) : la mettre au style des nouvelles stories.
 - [ ] 🟡 **Séries, suite** : listes de séries (nouveau modèle `UserSeriesList`) ; intégration anime plus poussée si besoin.
 - [ ] 🟡 **Notes détaillées, suite** : exploiter `RatingDetail` (critères préférés sur le profil, recommandations). Vérifier d'abord l'enregistrement en production.
 - [ ] 🟢 **`/vitals`** : seule page restée hors de la refonte Nocturne (outil interne).
@@ -26,6 +27,7 @@ Légende : 🟢 simple · 🟡 moyen · 🔴 gros, à cadrer · `[?]` décision 
 
 ## 🎲 Moviedle
 
+- [ ] 🟡 **Reprendre Moviedle** (demande de Damien du 2026-11-22, « on reviendra dessus ») : à cadrer ensemble avant de toucher au jeu.
 - [ ] 🟢 Vérifier en production que `PUZZLE_BUILD_TOKEN` est défini et que le vivier est rempli (films et séries) ; le remplir sinon avec `scripts/fill-puzzle-pool.sh`.
 - [ ] 💡 Partage du résultat en grille d'émojis.
 - [ ] 💡 Page de statistiques : série en cours, moyenne d'essais, répartition.

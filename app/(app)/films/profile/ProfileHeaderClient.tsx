@@ -83,6 +83,17 @@ export default function ProfileHeaderClient({
     previewUrls.current.forEach((u) => URL.revokeObjectURL(u));
   }, []);
 
+  // `?modifier=1` (lien « Photo et bannière » des réglages) ouvre l'éditeur,
+  // puis disparaît de l'URL pour qu'un rechargement ne le rouvre pas.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("modifier") !== "1") return;
+    url.searchParams.delete("modifier");
+    window.history.replaceState(null, "", url.pathname + url.search);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- lecture unique de l'URL au montage
+    setOpen(true);
+  }, []);
+
   const makePreview = (file: File) => {
     const url = URL.createObjectURL(file);
     previewUrls.current.push(url);

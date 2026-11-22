@@ -27,6 +27,28 @@
   color: var(--ink);
 }
 
+/* Thème (mot-clé TMDB) venu d'une fiche */
+.themeChip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  margin: -12px 0 20px;
+  border-radius: 999px;
+  background: rgba(var(--accent-rgb), 0.1);
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+  color: var(--accent-soft);
+  font-size: 13px;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.themeChip:hover {
+  background: rgba(var(--accent-rgb), 0.18);
+}
+
 /* ——— Filters ——— */
 .filters {
   margin-bottom: 32px;

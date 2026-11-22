@@ -1,0 +1,782 @@
+/* Bilan en « stories », direction Nocturne (cf. docs/DESIGN.md) : un cadre
+   vertical 9:16, plein écran sur téléphone, centré sur fond flouté ailleurs.
+   Quatre ambiances tirées de la palette : braise (accent), or, nuit et
+   photo (le film de l'année en fond). Les motifs sont ceux du cinéma :
+   perforations de pellicule, anneaux de projecteur, faisceau. */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  background: var(--bg);
+}
+
+/* Le film de l'année, très flouté, derrière le cadre */
+.ambient {
+  position: absolute;
+  inset: -40px;
+  opacity: 0.35;
+  filter: blur(40px) saturate(1.3);
+}
+
+.ambient::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 60% at 50% 50%, rgba(var(--bg-rgb), 0.2), rgba(var(--bg-rgb), 0.9));
+}
+
+/* ——— Le cadre ——— */
+.frame {
+  --h: min(860px, calc(100vh / var(--ui-zoom, 1) - 48px));
+  position: relative;
+  z-index: 1;
+  height: var(--h);
+  width: calc(var(--h) * 9 / 16);
+  border-radius: 28px;
+  overflow: hidden;
+  color: var(--ink);
+  box-shadow: 0 40px 120px -30px rgba(0, 0, 0, 0.9);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  cursor: pointer;
+  transition: background 0.6s var(--ease-out);
+}
+
+.ember {
+  background:
+    radial-gradient(120% 70% at 15% 0%, #ef7a4c 0%, transparent 60%),
+    radial-gradient(90% 60% at 100% 100%, #3a150b 0%, transparent 70%),
+    linear-gradient(170deg, var(--accent) 0%, #8a3519 55%, #2a120b 100%);
+}
+
+.gold {
+  color: #1a1210;
+  background:
+    radial-gradient(100% 60% at 80% 0%, #fbe9c2 0%, transparent 60%),
+    linear-gradient(165deg, #f0d79f 0%, var(--gold) 45%, #b98e4c 100%);
+}
+
+.night {
+  background:
+    radial-gradient(90% 50% at 50% 0%, rgba(var(--accent-rgb), 0.22) 0%, transparent 70%),
+    linear-gradient(180deg, #1c1715 0%, var(--bg) 100%);
+}
+
+.photo {
+  background: var(--bg);
+}
+
+/* Fond photo : la diapositive « film de l'année » */
+.photoBg {
+  position: absolute;
+  inset: 0;
+  animation: kenburns 12s ease-in-out infinite alternate;
+}
+
+.photoBg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(var(--bg-rgb), 0.55) 0%, rgba(var(--bg-rgb), 0.35) 35%, rgba(var(--bg-rgb), 0.95) 100%);
+}
+
+@keyframes kenburns {
+  from { transform: scale(1.05); }
+  to { transform: scale(1.18) translate(-2%, 1%); }
+}
+
+/* ——— Motifs ——— */
+.motif {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Braise : anneaux de projecteur dans le coin */
+.ember .motif {
+  background: repeating-radial-gradient(circle at 110% 105%, rgba(255, 255, 255, 0.09) 0 2px, transparent 2px 34px);
+  mask-image: radial-gradient(70% 55% at 100% 100%, #000 0%, transparent 100%);
+}
+
+/* Nuit : perforations de pellicule sur les deux bords */
+.night .motif {
+  background:
+    repeating-linear-gradient(180deg, rgba(244, 236, 226, 0.08) 0 14px, transparent 14px 30px) left 10px top 0 / 12px 100% no-repeat,
+    repeating-linear-gradient(180deg, rgba(244, 236, 226, 0.08) 0 14px, transparent 14px 30px) right 10px top 0 / 12px 100% no-repeat;
+}
+
+/* Or : faisceau de projecteur venu d'en haut */
+.gold .motif {
+  background: conic-gradient(from 160deg at 50% -10%, transparent 0deg, rgba(255, 255, 255, 0.35) 20deg, transparent 40deg);
+}
+
+/* ——— Progression et barre du haut ——— */
+.progress {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+}
+
+.seg {
+  flex: 1;
+  height: 3px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.gold .seg {
+  background: rgba(26, 18, 16, 0.2);
+}
+
+.segFill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: currentColor;
+}
+
+.segDone {
+  width: 100%;
+}
+
+.segOn {
+  animation-name: fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes fill {
+  from { width: 0; }
+  to { width: 100%; }
+}
+
+.topBar {
+  position: absolute;
+  top: 28px;
+  left: 16px;
+  right: 10px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: default;
+}
+
+.topBrand {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.topActions {
+  display: flex;
+  gap: 2px;
+}
+
+.topActions button,
+.topActions a {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background var(--dur-fast);
+}
+
+.topActions button:hover,
+.topActions a:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* ——— Diapositive ——— */
+.slide {
+  position: absolute;
+  inset: 72px 28px 40px;
+  z-index: 2;
+  display: flex;
+  animation: slideIn 0.55s var(--ease-out) backwards;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+    filter: blur(6px);
+  }
+}
+
+.in {
+  animation: rise 0.7s var(--ease-out) var(--d, 0ms) backwards;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+}
+
+.center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.stack {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+}
+
+.kicker {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.lead {
+  font-family: var(--font-serif), serif;
+  font-size: 30px;
+  line-height: 1.05;
+}
+
+.giantYear {
+  font-family: var(--font-serif), serif;
+  font-size: 132px;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--ink);
+  text-shadow: 6px 6px 0 rgba(0, 0, 0, 0.18);
+}
+
+.huge {
+  font-family: var(--font-serif), serif;
+  font-size: 128px;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+}
+
+.night .huge {
+  color: var(--gold);
+}
+
+.title {
+  font-family: var(--font-serif), serif;
+  font-size: 60px;
+  line-height: 1;
+  text-transform: capitalize;
+  color: var(--gold);
+}
+
+.sentence {
+  max-width: 300px;
+  font-size: 17px;
+  line-height: 1.5;
+  margin-top: 8px;
+}
+
+.small {
+  max-width: 300px;
+  font-size: 14px;
+  line-height: 1.5;
+  opacity: 0.8;
+  margin-top: 6px;
+}
+
+.hint {
+  position: absolute;
+  bottom: 22px;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  text-align: center;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  animation: blink 2.4s ease-in-out infinite;
+}
+
+@keyframes blink {
+  50% { opacity: 0.3; }
+}
+
+/* ——— Affiches ——— */
+.poster {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.3);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.7);
+  flex: none;
+}
+
+.posterEmpty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.posterRank {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--gold);
+  color: #1a1210;
+  font-family: var(--font-serif), serif;
+  font-size: 13px;
+}
+
+.posterIn {
+  margin: 10px 0 6px;
+}
+
+.posterHero .poster {
+  box-shadow: 0 30px 70px -10px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.filmTitle {
+  max-width: 320px;
+  font-family: var(--font-serif), serif;
+  font-size: 30px;
+  line-height: 1.05;
+}
+
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 16px;
+  color: var(--gold);
+}
+
+.gold .rating {
+  color: #6b3a14;
+}
+
+.heart {
+  color: var(--accent);
+  fill: currentColor;
+}
+
+/* Éventail d'affiches sous le nombre de films */
+.fan {
+  display: flex;
+  justify-content: center;
+  margin-top: 22px;
+}
+
+.fan > span {
+  margin: 0 -14px;
+  transform: rotate(calc(var(--i) * 9deg)) translateY(calc(var(--i) * var(--i) * 5px));
+}
+
+/* ——— Mois ——— */
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 150px;
+  margin-top: 24px;
+}
+
+.barCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+}
+
+.barTrack {
+  flex: 1;
+  width: 16px;
+  display: flex;
+  align-items: flex-end;
+}
+
+.bar {
+  width: 100%;
+  min-height: 3px;
+  border-radius: 4px 4px 2px 2px;
+  background: rgba(244, 236, 226, 0.3);
+  transform-origin: bottom;
+  animation: grow 0.6s var(--ease-out) calc(var(--m) * 50ms + 600ms) backwards;
+}
+
+.barPeak .bar {
+  background: var(--gold);
+}
+
+@keyframes grow {
+  from { transform: scaleY(0); }
+}
+
+.barLabel {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 10px;
+  opacity: 0.6;
+}
+
+/* ——— Genres ——— */
+.genres {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.genreRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.genreRank {
+  width: 22px;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+/* Le nom du genre sur un bandeau sombre, comme un intertitre */
+.genreName {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 12px 6px;
+  border-radius: 8px;
+  background: rgba(26, 12, 7, 0.55);
+  font-family: var(--font-serif), serif;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.genreCount {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+/* ——— Contre-courant ——— */
+.versus {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 6px;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 22px;
+}
+
+.versus > span:not(.versusSep) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.versus small {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.versusSep {
+  font-family: var(--font-serif), serif;
+  font-size: 16px;
+  opacity: 0.6;
+}
+
+/* ——— Séries ——— */
+.seriesTop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+  padding: 12px 18px 12px 12px;
+  border-radius: 18px;
+  background: rgba(244, 236, 226, 0.06);
+  border: 1px solid var(--line);
+  text-align: left;
+}
+
+.seriesTop > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.seriesTop small {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.seriesTop b {
+  font-family: var(--font-serif), serif;
+  font-weight: 400;
+  font-size: 20px;
+}
+
+/* ——— Carte finale ——— */
+.recap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+}
+
+.recapHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.recapBrand {
+  font-family: var(--font-serif), serif;
+  font-size: 22px;
+}
+
+.recapBrand em {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.recapYear {
+  font-family: var(--font-serif), serif;
+  font-size: 44px;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--gold);
+}
+
+.recapTop {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.recapFilm {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.recapFilm .poster {
+  width: 100% !important;
+  margin-bottom: 4px;
+}
+
+.recapFilmTitle {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recapFilmRating {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 12px;
+  color: var(--gold);
+}
+
+.recapStats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+
+.recapStats div {
+  padding: 14px 16px;
+  background: #171311;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.recapStats dt {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.recapStats dd {
+  margin: 0;
+  font-family: var(--font-serif), serif;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.recapGenre {
+  font-size: 22px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recapActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  cursor: default;
+}
+
+.recapYears {
+  display: flex;
+  gap: 4px;
+}
+
+.recapYearLink {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 12px;
+  color: var(--ink-dim);
+  text-decoration: none;
+}
+
+.recapYearLink:hover {
+  color: var(--ink);
+}
+
+.recapYearOn {
+  background: rgba(244, 236, 226, 0.1);
+  color: var(--ink);
+}
+
+.ghostBtn {
+  margin-top: 16px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ——— Flèches de côté (ordinateur) ——— */
+.side {
+  position: relative;
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-sheen), var(--glass-fill);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  color: var(--ink);
+  cursor: pointer;
+  transition: opacity var(--dur-fast);
+}
+
+.side:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+@media (max-width: 640px) {
+  .overlay {
+    background: #000;
+  }
+  .frame {
+    --h: 100dvh;
+    width: 100vw;
+    border-radius: 0;
+  }
+  .side,
+  .ambient {
+    display: none;
+  }
+  .slide {
+    inset: 76px 22px 36px;
+  }
+  .giantYear {
+    font-size: 116px;
+  }
+  .huge {
+    font-size: 112px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .in,
+  .bar,
+  .photoBg,
+  .hint {
+    animation: none;
+  }
+}

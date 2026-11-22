@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   if (!valid || page === null) {
     return NextResponse.json({ error: "Paramètres invalides" }, { status: 400 });
   }
-  const { category, genre, minYear, maxYear, minRating, providers } = params;
+  const { category, genre, minYear, maxYear, minRating, providers, keyword } = params;
 
   // Recommandations personnelles : hors session, il n'y a rien à recommander.
   if (category === "for_you") {
@@ -29,6 +29,7 @@ export async function GET(request: NextRequest) {
     maxYear: maxYear || undefined,
     minRating: minRating ? Number(minRating) : undefined,
     providers: parseProviders(providers),
+    keywordId: keyword ? Number(keyword) : null,
   });
   return NextResponse.json(films);
 }

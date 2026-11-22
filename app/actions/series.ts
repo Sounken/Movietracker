@@ -10,12 +10,15 @@ import { forgetRating, recordRating, track } from "@/lib/activity";
 // Mêmes anciennes routes que pour les films : `/`, `/watchlist` et `/profile`
 // n'existent plus depuis la scission Films / Séries, elles ne revalidaient
 // donc plus rien et les pages restaient en cache.
-function revalidateSeriesPages(tmdbId?: number) {
+function revalidateSeriesPages() {
   revalidatePath("/series");
   revalidatePath("/series/profile");
   revalidatePath("/series/watchlist");
   revalidatePath("/series/favorites");
-  if (tmdbId !== undefined) revalidatePath(`/series/${tmdbId}`);
+  // Pas la fiche elle-même : elle est rendue dynamiquement (session) et ses
+  // données TMDB ne dépendent pas des actions de l'utilisateur. La revalider
+  // purgeait son cache TMDB et forçait un rendu complet dans la réponse de
+  // l'action — d'où des clics qui semblaient ne rien faire pendant une seconde.
 }
 
 /**
@@ -38,7 +41,7 @@ export async function removeDeletedSeries(tmdbId: number) {
     prisma.userEpisode.deleteMany({ where: { userId, seriesId: tmdbId } }),
     prisma.userSeason.deleteMany({ where: { userId, seriesId: tmdbId } }),
   ]);
-  revalidateSeriesPages(tmdbId);
+  revalidateSeriesPages();
   redirect("/series/watchlist");
 }
 
@@ -55,7 +58,7 @@ export async function saveSeriesRating(tmdbId: number, rating: number, review: s
   });
   await track(recordRating(session.userId, "tv", tmdbId, rating, review));
 
-  revalidateSeriesPages(tmdbId);
+  revalidateSeriesPages();
 }
 
 export async function toggleSeriesWatchlist(tmdbId: number) {
@@ -72,7 +75,10 @@ export async function toggleSeriesWatchlist(tmdbId: number) {
     create: { userId: session.userId, tmdbId, watchlist: true },
   });
 
-  revalidateSeriesPages(tmdbId);
+  // Pas de revalidation : les pages qui affichent ces listes sont dynamiques
+  // (session) et toujours rendues à neuf à la navigation, et l'écran a déjà
+  // basculé de façon optimiste. Revalider forçait un rendu complet de la page
+  // courante dans la réponse, ce qui retardait l'action et les clics suivants.
 }
 
 export async function toggleSeriesLiked(tmdbId: number) {
@@ -89,7 +95,10 @@ export async function toggleSeriesLiked(tmdbId: number) {
     create: { userId: session.userId, tmdbId, liked: true },
   });
 
-  revalidateSeriesPages(tmdbId);
+  // Pas de revalidation : les pages qui affichent ces listes sont dynamiques
+  // (session) et toujours rendues à neuf à la navigation, et l'écran a déjà
+  // basculé de façon optimiste. Revalider forçait un rendu complet de la page
+  // courante dans la réponse, ce qui retardait l'action et les clics suivants.
 }
 
 export async function deleteSeriesRating(tmdbId: number) {
@@ -115,7 +124,7 @@ export async function deleteSeriesRating(tmdbId: number) {
   await prisma.ratingDetail.deleteMany({ where: { userId: session.userId, media: "tv", tmdbId } });
   await track(forgetRating(session.userId, "tv", tmdbId));
 
-  revalidateSeriesPages(tmdbId);
+  revalidateSeriesPages();
 }
 
 // ——— Séries préférées (4 emplacements épinglés sur le profil) ———
@@ -232,7 +241,7 @@ export async function setSeasonWatched(
     });
   }
 
-  revalidateSeriesPages(seriesId);
+  revalidateSeriesPages();
 }
 
 // ——— Note par saison ———
@@ -267,5 +276,5 @@ export async function saveSeasonRating(
     await ensureUserSeries(session.userId, seriesId);
   }
 
-  revalidateSeriesPages(seriesId);
+  revalidateSeriesPages();
 }

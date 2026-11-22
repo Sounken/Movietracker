@@ -20,6 +20,7 @@ export default function SeriesDiscoverGrid({
   maxYear = "",
   minRating = "",
   providers = "",
+  keyword = "",
   emptyMessage,
   libraryStatus,
 }: {
@@ -31,6 +32,8 @@ export default function SeriesDiscoverGrid({
   maxYear?: string;
   minRating?: string;
   providers?: string;
+  /** Mot-clé TMDB (« Thème » d'une fiche). */
+  keyword?: string;
   emptyMessage?: string;
   /** Absent hors connexion : aucune pastille. */
   libraryStatus?: LibraryStatus;
@@ -47,7 +50,7 @@ export default function SeriesDiscoverGrid({
     setHasMore,
     save,
   } = useRestorableList<TmdbDiscoverSeries>(
-    `series:${category}:${anime ? "anime" : "all"}:${genre}:${minYear}:${maxYear}:${minRating}:${providers}`,
+    `series:${category}:${anime ? "anime" : "all"}:${genre}:${minYear}:${maxYear}:${minRating}:${providers}:${keyword}`,
     initialSeries,
     initialSeries.length === 20,
   );
@@ -67,6 +70,7 @@ export default function SeriesDiscoverGrid({
     if (maxYear) params.set("maxYear", maxYear);
     if (minRating) params.set("minRating", minRating);
     if (providers) params.set("providers", providers);
+    if (keyword) params.set("keyword", keyword);
 
     fetch(`/api/discover/tv?${params}`)
       .then((r) => (r.ok ? r.json() : []))
@@ -80,7 +84,7 @@ export default function SeriesDiscoverGrid({
         setLoading(false);
       });
     // Setters stables issus de `useRestorableList`.
-  }, [category, anime, genre, minYear, maxYear, minRating, providers, page, setSeries, setPage, setHasMore]);
+  }, [category, anime, genre, minYear, maxYear, minRating, providers, keyword, page, setSeries, setPage, setHasMore]);
 
   const sentinelRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {

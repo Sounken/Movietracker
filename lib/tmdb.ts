@@ -896,7 +896,7 @@ export type SeriesBundle = {
   credits: TmdbCredits;
   providers: WatchProviders;
   externalIds: TmdbExternalIds;
-  keywords: string[];
+  keywords: TmdbKeyword[];
   video: TmdbVideo | null;
   /** Classification d'âge française (ou américaine en repli). */
   certification: string | null;
@@ -947,9 +947,10 @@ export async function fetchSeriesBundle(id: number): Promise<SeriesBundle | null
         }
       : EMPTY_PROVIDERS,
     externalIds: mapExternalIds(raw.external_ids as Record<string, unknown>),
-    keywords: (((raw.keywords as { results?: Array<{ name: string }> })?.results) ?? []).map(
-      (k) => k.name,
-    ),
+    keywords: (((raw.keywords as { results?: TmdbKeyword[] })?.results) ?? []).map((k) => ({
+      id: k.id,
+      name: k.name,
+    })),
     video: pickBestVideo((raw.videos as { results?: unknown })?.results),
     certification: pickCertification("tv", raw.content_ratings),
     logoUrl: pickBestLogo((raw.images as { logos?: TmdbLogo[] })?.logos),
@@ -1218,13 +1219,15 @@ export type DiscoverOptions = {
    * Plusieurs valeurs = OU : « ce que je peux voir avec mes abonnements ».
    */
   providers?: number[];
+  /** Mot-clé TMDB (« Thème » sur les fiches) : films ou séries qui le portent. */
+  keywordId?: number | null;
 };
 
 const DISCOVER_PAGE_SIZE = 20; // taille d'une page TMDB, que l'on reproduit sur le vivier
 
 /** Bornes d'années, note plancher et plateformes — communs aux deux médias. */
 function commonFilters(
-  { minYear, maxYear, minRating, providers }: DiscoverOptions,
+  { minYear, maxYear, minRating, providers, keywordId }: DiscoverOptions,
   dateField: "primary_release_date" | "first_air_date",
 ): string {
   let f = "";
@@ -1232,7 +1235,7 @@ function commonFilters(
   if (maxYear) f += `&${dateField}.lte=${maxYear}-12-31`;
   // Note et plateformes sont déjà gérées par nonDateFilters : ne pas les
   // répéter ici, TMDB recevrait deux fois le même paramètre.
-  return f + nonDateFilters({ minRating, providers });
+  return f + nonDateFilters({ minRating, providers, keywordId });
 }
 
 /**
@@ -1242,9 +1245,10 @@ function commonFilters(
  * fenêtre de dates : leur superposer les bornes de l'utilisateur donnerait un
  * résultat vide. Ils appliquent donc seulement ceux-là.
  */
-function nonDateFilters({ minRating, providers }: DiscoverOptions): string {
+function nonDateFilters({ minRating, providers, keywordId }: DiscoverOptions): string {
   let f = "";
   if (minRating) f += `&vote_average.gte=${minRating}`;
+  if (keywordId) f += `&with_keywords=${keywordId}`;
   if (providers?.length) {
     // « | » = OU chez TMDB. `watch_region` est obligatoire : sans lui, le
     // filtre de plateforme est ignoré en silence.
@@ -1840,13 +1844,16 @@ export async function fetchFilmCollection(collectionId: number): Promise<TmdbFil
   }
 }
 
+/** Mot-clé thématique TMDB (en anglais, TMDB ne les traduit pas). */
+export type TmdbKeyword = { id: number; name: string };
+
 /**
  * Mots-clés thématiques.
  *
  * Attention au détail d'API : les films renvoient `keywords`, les séries
  * `results` — même endpoint, clé différente. On lit les deux.
  */
-export async function fetchKeywords(media: "movie" | "tv", id: number): Promise<string[]> {
+export async function fetchKeywords(media: "movie" | "tv", id: number): Promise<TmdbKeyword[]> {
   const key = process.env.TMDB_API_KEY;
   if (!key) return [];
   try {
@@ -1855,15 +1862,67 @@ export async function fetchKeywords(media: "movie" | "tv", id: number): Promise<
     });
     if (!res.ok) return [];
     const data = await res.json();
-    const list = (data.keywords ?? data.results ?? []) as Array<{ name: string }>;
-    return list.map((k) => k.name);
+    const list = (data.keywords ?? data.results ?? []) as TmdbKeyword[];
+    return list.map((k) => ({ id: k.id, name: k.name }));
   } catch {
     return [];
   }
 }
 
-export async function fetchFilmKeywords(id: number): Promise<string[]> {
+export async function fetchFilmKeywords(id: number): Promise<TmdbKeyword[]> {
   return fetchKeywords("movie", id);
+}
+
+/** Nom d'un mot-clé, pour l'afficher dans le filtre « Thème » de Découvrir. */
+export type TmdbFrenchRelease = TmdbDiscoverFilm & { releaseDate: string };
+
+/**
+ * Sorties nationales en salles en France entre deux dates (incluses), pour
+ * le mois affiché au Calendrier. Mêmes contraintes que `fetchNowPlaying` :
+ * `region=FR` + type 3, ressorties et sorties communautaires écartées.
+ */
+export async function fetchFrenchReleases(from: string, to: string): Promise<TmdbFrenchRelease[]> {
+  const key = process.env.TMDB_API_KEY;
+  if (!key) return [];
+  const url =
+    `${BASE}/discover/movie?api_key=${key}&language=fr-FR&region=FR` +
+    `&sort_by=popularity.desc&with_release_type=3` +
+    `&release_date.gte=${from}&release_date.lte=${to}`;
+  try {
+    const pages = await Promise.all(
+      [1, 2].map(async (page) => {
+        const res = await tmdbFetch(`${url}&page=${page}`, { next: { revalidate: 21600 } });
+        if (!res.ok) return [];
+        return ((await res.json()).results ?? []) as Record<string, unknown>[];
+      }),
+    );
+    const seen = new Set<number>();
+    return pages
+      .flat()
+      .filter((m) => {
+        const date = m.release_date;
+        if (typeof date !== "string" || date < from || date > to || !m.poster_path) return false;
+        if (COMMUNITY_RELEASE_LANGUAGES.has(m.original_language as string)) return false;
+        if (seen.has(m.id as number)) return false;
+        seen.add(m.id as number);
+        return true;
+      })
+      .map((m) => ({ ...mapDiscoverFilm(m), releaseDate: m.release_date as string }));
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchKeywordName(id: number): Promise<string | null> {
+  const key = process.env.TMDB_API_KEY;
+  if (!key) return null;
+  try {
+    const res = await tmdbFetch(`${BASE}/keyword/${id}?api_key=${key}`, { next: { revalidate: 86400 } });
+    if (!res.ok) return null;
+    return ((await res.json()).name as string) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function fetchPersonDetail(id: number): Promise<TmdbPerson | null> {

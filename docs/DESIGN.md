@@ -132,6 +132,8 @@ L'interface est réglée sur la largeur d'un MacBook, environ **1710px** : hero 
 - Les paliers sont bornés aussi en hauteur, pour qu'un écran ultra-large reste raisonnable.
 - **Toute hauteur en `vh` s'écrit `calc(Nvh / var(--ui-zoom))`** : le zoom agrandit aussi les `vh`.
 - Ne pas ajouter de règles « grand écran » qui élargissent la mise en page : c'est le zoom qui s'en charge.
+- Ni de règles qui **agrandissent** (bannière, avatar, titres) : elles s'ajoutent au zoom. C'est ce qui rendait le profil démesuré sur un écran 2K.
+- **Proportions de référence** : sur le MacBook, le premier écran d'une page doit montrer son contenu, pas seulement son en-tête. Pas d'affiche plus haute que ~300px hors hero ; une rangée de 4 affiches en pleine largeur est trop grande, préférer des cartes horizontales (affiche + texte).
 
 ### 2.9 Mouvement
 
@@ -297,6 +299,18 @@ Ne pas décorer avec ces couleurs.
    - build de production vérifié, puis commit et push sur `main`.
 
    Messages restants, propres à l'environnement local : avatar en 400 et bannière en 500 (jeton Vercel Blob absent en local), hydratation perturbée par l'extension Bitdefender (`bis_skin_checked`), préchargement CSS du serveur de dev de Next.
+
+9. **Retours du 2026-11-22 (en local, non poussé)** :
+   - clics lents ou sans effet : mises à jour optimistes, et plus de revalidation de la fiche à chaque action ;
+   - fiche : Retour en haut, le reste du texte calé sur le bas de l'affiche ;
+   - mots-clés TMDB devenus « Thèmes » cliquables, qui ouvrent Découvrir filtré ;
+   - Calendrier : navigation par mois (un an devant), et sorties françaises en salles des mois affichés ;
+   - Journal : films notés sans date réintégrés, « Note moyenne » au lieu de « Films différents », recherche et genres ;
+   - Réglages refaits (profil, notation, plateformes, notifications, données, compte), accessibles depuis le profil ;
+   - Bilan refait en stories (diapositives plein écran, carte finale à partager) ;
+   - trois propositions par page pour Amis et Tendances. Amis fusionne les trois (cartes avec affinité, coups de cœur des amis, fil en frise chronologique) ; Tendances garde le Palmarès ;
+   - affinité de goûts aussi sur le profil public d'un membre ;
+   - profil remis à l'échelle : bannière 460 → 300px, avatar, nom et stats plus petits, favoris en cartes horizontales ; le bloc qui l'agrandissait encore sur 2K est supprimé.
 
 ---
 

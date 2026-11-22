@@ -13,7 +13,13 @@ import { getSeriesCards } from "@/lib/series";
  * journal fait foi pour lui.
  */
 
-export type BilanFilm = { tmdbId: number; title: string; posterUrl: string; rating: number | null };
+export type BilanFilm = {
+  tmdbId: number;
+  title: string;
+  posterUrl: string;
+  rating: number | null;
+  liked: boolean;
+};
 
 export type Bilan = {
   year: number;
@@ -26,8 +32,10 @@ export type Bilan = {
     /** Note moyenne (sur 10) des films de l'année qui en ont une. */
     avgRating: number | null;
   };
-  /** Les mieux notés de l'année, cinq au plus. */
+  /** Les mieux notés de l'année, cinq au plus ; à note égale, les aimés d'abord. */
   topFilms: BilanFilm[];
+  /** Film noté le plus loin de la moyenne TMDB (au moins 2 points d'écart). */
+  boldest: (BilanFilm & { tmdbAverage: number }) | null;
   genres: { name: string; count: number }[];
   /** Visionnages par mois, de janvier à décembre. */
   months: number[];
@@ -120,7 +128,7 @@ export async function computeBilan(userId: string, year: number): Promise<Bilan>
   const [userFilms, cards, cachedRuntimes] = await Promise.all([
     prisma.userFilm.findMany({
       where: { userId, tmdbId: { in: tmdbIds } },
-      select: { tmdbId: true, rating: true, runtime: true },
+      select: { tmdbId: true, rating: true, runtime: true, liked: true },
     }),
     getFilmCards(tmdbIds),
     prisma.film.findMany({
@@ -129,6 +137,7 @@ export async function computeBilan(userId: string, year: number): Promise<Bilan>
     }),
   ]);
   const ratingOf = new Map(userFilms.map((f) => [f.tmdbId, f.rating]));
+  const likedIds = new Set(userFilms.filter((f) => f.liked).map((f) => f.tmdbId));
   const runtimeOf = new Map(cachedRuntimes.map((f) => [f.tmdbId, f.runtime ?? 0]));
   for (const f of userFilms) if (f.runtime) runtimeOf.set(f.tmdbId, f.runtime);
 
@@ -139,6 +148,7 @@ export async function computeBilan(userId: string, year: number): Promise<Bilan>
       title: card?.title ?? "Film inconnu",
       posterUrl: card?.posterUrl ?? "",
       rating: ratingOf.get(tmdbId) ?? null,
+      liked: likedIds.has(tmdbId),
     };
   };
 
@@ -150,8 +160,18 @@ export async function computeBilan(userId: string, year: number): Promise<Bilan>
   const topFilms = tmdbIds
     .filter((id) => ratingOf.get(id) != null)
     .map(toFilm)
-    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
+    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || Number(b.liked) - Number(a.liked))
     .slice(0, 5);
+
+  // L'avis à contre-courant : l'écart le plus grand avec la moyenne TMDB
+  const gaps = tmdbIds
+    .map((id) => ({ id, rating: ratingOf.get(id), tmdb: cards.get(id)?.voteAverage ?? 0 }))
+    .filter((g): g is { id: number; rating: number; tmdb: number } => g.rating != null && g.tmdb > 0)
+    .sort((a, b) => Math.abs(b.rating - b.tmdb) - Math.abs(a.rating - a.tmdb));
+  const boldest =
+    gaps[0] && Math.abs(gaps[0].rating - gaps[0].tmdb) >= 2
+      ? { ...toFilm(gaps[0].id), tmdbAverage: gaps[0].tmdb }
+      : null;
 
   const genres = topCounts(
     tmdbIds.flatMap((id) => cards.get(id)?.genres ?? []),
@@ -188,6 +208,7 @@ export async function computeBilan(userId: string, year: number): Promise<Bilan>
       avgRating: ratings.length > 0 ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null,
     },
     topFilms,
+    boldest,
     genres,
     months,
     firstFilm: first ? { ...toFilm(first.tmdbId), date: first.watchedAt } : null,

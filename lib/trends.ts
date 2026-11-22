@@ -55,6 +55,9 @@ export type TrendsData = {
   activeUsers: ActiveUser[];
 };
 
+// Un avis vide (note enregistrée avec un champ texte vidé) n'est pas un avis.
+const HAS_REVIEW = { AND: [{ review: { not: null } }, { review: { not: "" } }] };
+
 function getPeriodStart(period: Period): Date {
   const now = new Date();
   if (period === "week") return new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
@@ -149,7 +152,7 @@ export const getFilmTrends = unstable_cache(
       prisma.user.count(),
       prisma.userFilm.count({ where: { watched: true, ...dateFilter } }),
       prisma.userFilm.count({ where: { rating: { not: null }, ...dateFilter } }),
-      prisma.userFilm.count({ where: { review: { not: null }, ...dateFilter } }),
+      prisma.userFilm.count({ where: { ...HAS_REVIEW, ...dateFilter } }),
       prisma.userFilm.count({ where: { watchlist: true, ...dateFilter } }),
       prisma.userFilm.aggregate({ _sum: { runtime: true }, where: { watched: true, ...dateFilter } }),
 
@@ -172,7 +175,7 @@ export const getFilmTrends = unstable_cache(
       }),
 
       prisma.userFilm.findMany({
-        where: { review: { not: null }, ...dateFilter },
+        where: { ...HAS_REVIEW, ...dateFilter },
         include: { user: { select: { id: true, name: true, email: true, avatarUrl: true } } },
         orderBy: { updatedAt: "desc" }, take: 10,
       }),
@@ -241,7 +244,7 @@ export const getSeriesTrends = unstable_cache(
       prisma.user.count(),
       prisma.userSeries.count({ where: { watched: true, ...dateFilter } }),
       prisma.userSeries.count({ where: { rating: { not: null }, ...dateFilter } }),
-      prisma.userSeries.count({ where: { review: { not: null }, ...dateFilter } }),
+      prisma.userSeries.count({ where: { ...HAS_REVIEW, ...dateFilter } }),
       prisma.userSeries.count({ where: { watchlist: true, ...dateFilter } }),
       // Le temps de visionnage d'une série se compte en épisodes vus : UserSeries
       // n'a pas de champ `runtime`, contrairement à UserFilm.
@@ -269,7 +272,7 @@ export const getSeriesTrends = unstable_cache(
       }),
 
       prisma.userSeries.findMany({
-        where: { review: { not: null }, ...dateFilter },
+        where: { ...HAS_REVIEW, ...dateFilter },
         include: { user: { select: { id: true, name: true, email: true, avatarUrl: true } } },
         orderBy: { updatedAt: "desc" }, take: 10,
       }),

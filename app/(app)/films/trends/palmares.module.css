@@ -1,0 +1,815 @@
+/* Tendances en « palmarès », direction Nocturne (cf. docs/DESIGN.md) :
+   le n°1 de la période en hero, un podium, le classement, puis les avis en
+   citations (affiche à droite), les genres et les membres actifs. Mesures du hero reprises de l'accueil et du
+   Calendrier : retrait de 12px, rayon 28, contenu à 24px du bord. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+}
+
+.page[data-hero] {
+  padding: 12px 12px 120px;
+}
+
+.below {
+  padding: 36px 24px 0;
+}
+
+/* ——— Hero ——— */
+.hero {
+  position: relative;
+  height: 600px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: radial-gradient(90% 110% at 70% 25%, rgba(var(--gold-rgb), 0.18) 0%, var(--bg-2) 65%);
+}
+
+.kb {
+  position: absolute;
+  inset: 0;
+  animation: kenburns 22s ease-in-out infinite alternate;
+}
+
+@keyframes kenburns {
+  from { transform: scale(1); }
+  to { transform: scale(1.07) translate(-1%, -1%); }
+}
+
+.veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(var(--bg-rgb), 0.92) 0%, rgba(var(--bg-rgb), 0.5) 40%, rgba(var(--bg-rgb), 0) 65%),
+    linear-gradient(0deg, var(--bg) 0%, rgba(var(--bg-rgb), 0) 45%),
+    linear-gradient(180deg, rgba(var(--bg-rgb), 0.55) 0%, rgba(var(--bg-rgb), 0) 22%);
+}
+
+.heroText {
+  position: absolute;
+  left: 24px;
+  bottom: 48px;
+  width: min(600px, 52%);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: textIn 0.6s var(--ease-out) 0.1s backwards;
+}
+
+@keyframes textIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--accent-soft);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.2);
+}
+
+.bigRank {
+  font-family: var(--font-serif), serif;
+  font-size: 30px;
+  line-height: 1;
+  color: var(--gold);
+}
+
+.heroTitle {
+  font-family: var(--font-serif), serif;
+  font-weight: 400;
+  font-size: 64px;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.heroMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 14.5px;
+  color: var(--ink-dim);
+}
+
+.heroCount {
+  color: var(--gold);
+}
+
+.synopsis {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-dim);
+  max-width: 520px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.btnP {
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 15px;
+  background: var(--ink);
+  color: var(--bg);
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+
+.btnP:hover {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* La période en chiffres, en verre (comme « Ensuite » au Calendrier) */
+.pulse {
+  position: absolute;
+  right: 24px;
+  bottom: 40px;
+  width: 340px;
+  z-index: 2;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--glass-sheen), rgba(var(--bg-rgb), 0.5);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+}
+
+.periods {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.period {
+  flex: 1;
+  height: 32px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: var(--ink-dim);
+  text-decoration: none;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+
+.period:hover {
+  color: var(--ink);
+}
+
+.periodOn {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.periodOn:hover {
+  color: var(--bg);
+}
+
+.pulseStats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+  margin: 16px 4px 2px;
+}
+
+.pulseStats div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+}
+
+.pulseStats dd {
+  margin: 0;
+  font-family: var(--font-serif), serif;
+  font-size: 28px;
+  line-height: 1;
+}
+
+.pulseStats dt {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+/* ——— Palmarès ——— */
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+
+.sectionSub {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+
+.sectionTitle {
+  font-family: var(--font-serif), serif;
+  font-weight: 400;
+  font-size: 34px;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.tab {
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-dim);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tabOn {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.tabOn:hover {
+  color: var(--bg);
+}
+
+.empty {
+  padding: 28px;
+  border-radius: 24px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--ink-dim);
+}
+
+/* Podium : trois grandes affiches, le rang en chiffre géant derrière */
+.podium {
+  list-style: none;
+  margin: 0 0 28px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.podiumItem {
+  position: relative;
+  justify-self: center;
+  width: 100%;
+  max-width: 320px;
+  padding-left: 72px;
+}
+
+.podiumNum {
+  position: absolute;
+  left: 0;
+  bottom: 70px;
+  font-family: var(--font-serif), serif;
+  font-size: 180px;
+  line-height: 0.8;
+  color: transparent;
+  -webkit-text-stroke: 2px rgba(var(--gold-rgb), 0.55);
+  pointer-events: none;
+}
+
+.podiumItem:first-child .podiumNum {
+  color: rgba(var(--gold-rgb), 0.16);
+  -webkit-text-stroke-color: var(--gold);
+}
+
+.podiumCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.podiumPoster {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--panel);
+  box-shadow: 0 20px 40px -18px rgba(0, 0, 0, 0.8);
+  margin-bottom: 8px;
+  transition: transform 0.25s var(--ease-out);
+}
+
+.podiumCard:hover .podiumPoster {
+  transform: translateY(-4px);
+}
+
+.podiumTitle {
+  font-family: var(--font-serif), serif;
+  font-size: 20px;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.podiumMeta,
+.chartMeta {
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+
+.score {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 13px;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.score small {
+  font-size: 11px;
+  color: var(--ink-dim);
+}
+
+/* Classement : de 4 à 13, en deux colonnes */
+.chart {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 24px;
+}
+
+.chartRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px 10px 10px;
+  border-radius: 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+
+.chartRow:hover {
+  border-color: rgba(var(--accent-rgb), 0.4);
+}
+
+.chartNum {
+  width: 36px;
+  text-align: center;
+  font-family: var(--font-serif), serif;
+  font-size: 24px;
+  color: var(--ink-dim);
+}
+
+.chartPoster {
+  position: relative;
+  width: 44px;
+  height: 66px;
+  flex: none;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-2);
+}
+
+.chartText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.chartTitle {
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ——— Avis en citations ——— */
+.block {
+  margin-top: 56px;
+}
+
+.blockTitle,
+.cardTitle {
+  font-family: var(--font-serif), serif;
+  font-weight: 400;
+  font-size: 26px;
+  letter-spacing: -0.01em;
+  margin: 0 0 18px;
+}
+
+.quotes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+/* Avis à gauche, affiche du film à droite */
+.quote {
+  display: flex;
+  gap: 20px;
+  padding: 22px;
+  border-radius: 24px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.quoteMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.quotePoster {
+  position: relative;
+  flex: none;
+  width: 96px;
+  aspect-ratio: 2 / 3;
+  align-self: flex-start;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg-2);
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.8);
+  transition: transform 0.25s var(--ease-out);
+}
+
+.quotePoster:hover {
+  transform: translateY(-2px);
+}
+
+.quoteMark {
+  color: var(--accent);
+}
+
+.quoteText {
+  margin: 0;
+  /* Pas de base 0 : avec overflow caché, le bloc tombait à hauteur nulle */
+  flex: 1 0 auto;
+  font-size: 15.5px;
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.quoteFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.quoteUser {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.quoteUser span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.quoteUser b {
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.quoteUser small {
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+.quoteFilm {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+  text-decoration: none;
+}
+
+.quoteFilmTitle {
+  max-width: 160px;
+  font-size: 13px;
+  color: var(--ink-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quoteRating {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 12px;
+  color: var(--gold);
+}
+
+.avatar {
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+
+.avatarFallback {
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--font-serif), serif;
+}
+
+/* ——— Genres et membres ——— */
+.duo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 56px;
+}
+
+.card {
+  padding: 24px;
+  border-radius: 24px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+/* La carte s'étire à la hauteur de sa voisine (« Les plus actifs ») : les
+   lignes de genres se répartissent sur toute cette hauteur. */
+.card {
+  display: flex;
+  flex-direction: column;
+}
+
+.genreRows {
+  flex: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.genreRows li {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 14px;
+}
+
+.genreName {
+  font-size: 14.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.genreTrack {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.genreTrack span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.genreRows b {
+  text-align: right;
+  font-family: var(--font-geist-mono), monospace;
+  font-weight: 400;
+  font-size: 12.5px;
+  color: var(--ink-dim);
+}
+
+.members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.member {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.members li:last-child .member {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.memberRank {
+  width: 22px;
+  font-family: var(--font-serif), serif;
+  font-size: 18px;
+  color: var(--ink-dim);
+}
+
+.memberName {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.memberCount {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 13px;
+  color: var(--gold);
+}
+
+.memberCount small {
+  font-size: 11px;
+  color: var(--ink-dim);
+}
+
+@media (max-width: 1100px) {
+  .pulse {
+    display: none;
+  }
+  .heroText {
+    width: auto;
+    right: 24px;
+  }
+  .podiumItem {
+    padding-left: 48px;
+  }
+  .podiumNum {
+    font-size: 120px;
+  }
+}
+
+@media (max-width: 768px) {
+  .page[data-hero] {
+    padding: 8px 8px 120px;
+  }
+  .below {
+    padding: 28px 8px 0;
+  }
+  .hero {
+    height: 520px;
+    border-radius: 22px;
+  }
+  .heroText {
+    left: 16px;
+    right: 16px;
+    bottom: 28px;
+    gap: 10px;
+  }
+  .heroTitle {
+    font-size: 32px !important;
+    -webkit-line-clamp: 3;
+  }
+  .synopsis {
+    display: none;
+  }
+  .tabs {
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+  }
+  .tab {
+    white-space: nowrap;
+  }
+  .podium {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .podium {
+    gap: 16px;
+  }
+  .podiumItem {
+    max-width: none;
+    padding-left: 0;
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    align-items: center;
+  }
+  .podiumNum {
+    position: static;
+    font-size: 72px;
+  }
+  /* Affiche à gauche, texte à droite : trois affiches pleine largeur
+     occupaient trois écrans */
+  .podiumCard {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 14px;
+    align-items: start;
+  }
+  .podiumPoster {
+    grid-row: 1 / 4;
+    margin: 0;
+  }
+  .chart,
+  .quotes,
+  .duo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .quotePoster {
+    width: 72px;
+  }
+  .sectionTitle {
+    font-size: 28px;
+  }
+}
+
+/* ——— Chargement (Suspense) ——— */
+.skeleton {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  animation: skeletonPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes skeletonPulse {
+  50% { opacity: 0.55; }
+}
+
+.skeletonHero {
+  height: 600px;
+}
+
+.skeletonMain {
+  height: 520px;
+  margin: 36px 24px 0;
+}

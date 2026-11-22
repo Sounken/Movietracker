@@ -243,13 +243,19 @@ export const FEED_PAGE_SIZE = 20;
 /**
  * Page du fil d'un monde (films ou séries), la plus récente d'abord.
  * `before` : identifiant de la dernière activité déjà affichée.
+ *
+ * La page Amis ne montre que l'activité des autres (`onlyOthers`) ; une
+ * activité précise (`onlyId`) sert au lien d'une notification de réaction,
+ * qui mène à sa propre activité.
  */
 export async function getFeed(
   viewerId: string,
   media: ActivityMedia,
   before?: string,
+  options: { onlyOthers?: boolean; onlyId?: string } = {},
 ): Promise<{ items: FeedItem[]; hasMore: boolean }> {
-  const authors = await visibleAuthors(viewerId);
+  const visible = await visibleAuthors(viewerId);
+  const authors = options.onlyOthers ? visible.filter((id) => id !== viewerId) : visible;
   const cursor = before
     ? await prisma.activity.findFirst({
         where: { id: before, userId: { in: authors }, media },
@@ -258,7 +264,7 @@ export async function getFeed(
     : null;
 
   const rows = await prisma.activity.findMany({
-    where: { userId: { in: authors }, media },
+    where: { userId: { in: authors }, media, ...(options.onlyId ? { id: options.onlyId } : {}) },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: FEED_PAGE_SIZE + 1,
     ...(cursor ? { cursor: { id: cursor.id }, skip: 1 } : {}),

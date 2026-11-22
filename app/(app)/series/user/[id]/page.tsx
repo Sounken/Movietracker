@@ -8,6 +8,8 @@ import { computeXP, getLevelInfo } from "@/lib/xp";
 import FavDisplay, { type FavDisplayItem } from "../../../films/profile/FavDisplay";
 import SeriesCollectionClient from "../../../components/SeriesCollectionClient";
 import FollowButton from "../../../user/[id]/FollowButton";
+import AffinityBadge from "../../../components/AffinityBadge";
+import { getAffinity } from "@/lib/affinity";
 import styles from "../../../films/profile/profile.module.css";
 import { Rating } from "@/lib/rating-scale";
 
@@ -33,6 +35,9 @@ export default async function PublicSeriesProfilePage({
 
   const user = await prisma.user.findUnique({ where: { id } });
   if (!user) notFound();
+
+  // Affinité de goûts avec le visiteur connecté
+  const affinity = session ? await getAffinity(session.userId, id, "tv") : null;
 
   const [
     seriesEntries,
@@ -152,6 +157,7 @@ export default async function PublicSeriesProfilePage({
 
           {session && (
             <div className={styles.profileActions}>
+              {affinity && <AffinityBadge affinity={affinity} noun="série" />}
               <FollowButton targetId={id} initialFollowing={!!follow} />
             </div>
           )}

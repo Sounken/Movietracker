@@ -24,10 +24,25 @@ function timeAgo(iso: string) {
   return formatWatchDate(iso);
 }
 
-function verb(item: FeedItem, media: "movie" | "tv") {
+const parisDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(d);
+const DAY = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
+
+/** « Aujourd'hui », « Hier » ou « jeudi 19 novembre ». */
+function dayLabel(key: string) {
+  const now = new Date();
+  if (key === parisDay(now)) return "Aujourd'hui";
+  if (key === parisDay(new Date(now.getTime() - 86_400_000))) return "Hier";
+  return DAY.format(new Date(`${key}T12:00:00Z`));
+}
+
+/**
+ * Ce qu'a fait la personne. Une note seule se passe de verbe : les étoiles
+ * suffisent ; un avis écrit, lui, s'annonce.
+ */
+function verb(item: FeedItem): string {
   if (item.kind === "rewatched") return "a revu";
   if (item.kind === "watched") return "a vu";
-  return media === "tv" ? "a noté la série" : "a noté";
+  return item.review ? "a donné son avis" : "";
 }
 
 function Reactions({ item }: { item: FeedItem }) {
@@ -155,58 +170,70 @@ export default function ActivityFeed({
     return <div className={styles.empty}>Aucune activité récente.</div>;
   }
 
+  // Frise chronologique : les activités regroupées par jour (heure de Paris)
+  const days: { key: string; items: FeedItem[] }[] = [];
+  for (const item of items) {
+    const key = parisDay(new Date(item.createdAt));
+    if (days.at(-1)?.key !== key) days.push({ key, items: [] });
+    days.at(-1)!.items.push(item);
+  }
+
   return (
     <div className={styles.feed}>
-      {items.map((item) => (
-        <article key={item.id} id={`activite-${item.id}`} className={styles.item}>
-          <Link href={item.isMine ? selfHref : `${profileBase}/${item.user.id}`} className={styles.avatar}>
-            {item.user.avatarUrl ? (
-              <Image src={item.user.avatarUrl} alt="" width={36} height={36} className={styles.avatarImg} />
-            ) : (
-              <span>{item.user.name.charAt(0).toUpperCase()}</span>
-            )}
-          </Link>
-
-          <div className={styles.body}>
-            <div className={styles.line}>
-              {item.isMine ? (
-                <strong className={styles.name}>Vous</strong>
-              ) : (
-                <Link href={`${profileBase}/${item.user.id}`} className={styles.name}>
-                  {item.user.name}
+      {days.map((day) => (
+        <section key={day.key} className={styles.day}>
+          <h3 className={styles.dayTitle}>{dayLabel(day.key)}</h3>
+          <div className={styles.dayItems}>
+            {day.items.map((item) => (
+              <article key={item.id} id={`activite-${item.id}`} className={styles.item}>
+                <span className={styles.dot} aria-hidden />
+                <Link href={`${mediaBase}/${item.tmdbId}`} className={styles.poster}>
+                  {item.posterUrl && <Image src={item.posterUrl} alt={item.title} fill sizes="72px" style={{ objectFit: "cover" }} />}
                 </Link>
-              )}{" "}
-              {item.isMine ? verb(item, media).replace(/^a /, "avez ") : verb(item, media)}{" "}
-              <Link href={`${mediaBase}/${item.tmdbId}`} className={styles.title}>
-                {item.title}
-              </Link>
-              {item.year && <span className={styles.year}> ({item.year})</span>}
-            </div>
 
-            {(item.rating != null || item.watchedAt) && (
-              <div className={styles.meta}>
-                {item.rating != null && (
-                  <span className={styles.rating}>★ <Rating value={item.rating} /></span>
-                )}
-                {item.watchedAt && <span>le {formatWatchDate(item.watchedAt)}</span>}
-                {item.note && <span className={styles.note}>· {item.note}</span>}
-              </div>
-            )}
+                <div className={styles.body}>
+                  <div className={styles.line}>
+                    <Link href={item.isMine ? selfHref : `${profileBase}/${item.user.id}`} className={styles.avatar}>
+                      {item.user.avatarUrl ? (
+                        <Image src={item.user.avatarUrl} alt="" width={24} height={24} className={styles.avatarImg} />
+                      ) : (
+                        <span>{item.user.name.charAt(0).toUpperCase()}</span>
+                      )}
+                    </Link>
+                    {item.isMine ? (
+                      <strong className={styles.name}>Vous</strong>
+                    ) : (
+                      <Link href={`${profileBase}/${item.user.id}`} className={styles.name}>
+                        {item.user.name}
+                      </Link>
+                    )}
+                    {verb(item) && <span>{item.isMine ? verb(item).replace(/^a /, "avez ") : verb(item)}</span>}
+                    <span className={styles.time}>{timeAgo(item.createdAt)}</span>
+                  </div>
 
-            {item.review && <p className={styles.review}>{item.review}</p>}
+                  <Link href={`${mediaBase}/${item.tmdbId}`} className={styles.title}>
+                    {item.title}
+                    {item.year && <span className={styles.year}> {item.year}</span>}
+                  </Link>
 
-            <div className={styles.foot}>
-              <span className={styles.time}>{timeAgo(item.createdAt)}</span>
-              <Reactions item={item} />
-            </div>
+                  {(item.rating != null || item.watchedAt) && (
+                    <div className={styles.meta}>
+                      {item.rating != null && (
+                        <span className={styles.rating}>★ <Rating value={item.rating} outOf /></span>
+                      )}
+                      {item.watchedAt && <span>vu le {formatWatchDate(item.watchedAt)}</span>}
+                      {item.note && <span className={styles.note}>• {item.note}</span>}
+                    </div>
+                  )}
+
+                  {item.review && <p className={styles.review}>{item.review}</p>}
+
+                  <Reactions item={item} />
+                </div>
+              </article>
+            ))}
           </div>
-
-          {item.posterUrl && (
-            <Link href={`${mediaBase}/${item.tmdbId}`} className={styles.poster}>
-              <Image src={item.posterUrl} alt="" fill sizes="44px" style={{ objectFit: "cover" }} />
-            </Link>
-          )}
-        </article>
+        </section>
       ))}
 
       {hasMore && (

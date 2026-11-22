@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { fetchFilmDetail, tmdbTitleExists } from "@/lib/tmdb";
 import { revalidatePath } from "next/cache";
 import { addMissingWatches, parseWatchDate } from "@/lib/journal";
+import { parisToday } from "@/lib/releases";
 import { forgetRating, recordRating, recordWatch, track } from "@/lib/activity";
 import { redirect } from "next/navigation";
 
@@ -12,13 +13,16 @@ import { redirect } from "next/navigation";
 // `/` n'existe plus (redirigé vers /films par next.config), il fallait donc
 // invalider les vraies routes — sinon la page restait en cache et il fallait
 // rafraîchir à la main après chaque ajout/notation.
-function revalidateFilmPages(tmdbId: number) {
+function revalidateFilmPages() {
   revalidatePath("/films");
   revalidatePath("/films/profile");
   revalidatePath("/films/watchlist");
   revalidatePath("/films/favorites");
   revalidatePath("/films/lists");
-  revalidatePath(`/film/${tmdbId}`);
+  // Pas la fiche elle-même : elle est rendue dynamiquement (session) et ses
+  // données TMDB ne dépendent pas des actions de l'utilisateur. La revalider
+  // purgeait son cache TMDB et forçait un rendu complet dans la réponse de
+  // l'action — d'où des clics qui semblaient ne rien faire pendant une seconde.
 }
 
 /**
@@ -36,7 +40,7 @@ export async function removeDeletedFilm(tmdbId: number) {
     prisma.userFavoriteFilm.deleteMany({ where: { userId, tmdbId } }),
     prisma.userListFilm.deleteMany({ where: { tmdbId, list: { userId } } }),
   ]);
-  revalidateFilmPages(tmdbId);
+  revalidateFilmPages();
   redirect("/films/watchlist");
 }
 
@@ -63,7 +67,7 @@ export async function saveRating(tmdbId: number, rating: number, review: string)
   });
   await track(recordRating(session.userId, "movie", tmdbId, rating, review));
 
-  revalidateFilmPages(tmdbId);
+  revalidateFilmPages();
 }
 
 export async function addFilm(data: {
@@ -111,9 +115,15 @@ export async function addFilm(data: {
   if (watchedAt) {
     const [created] = await addMissingWatches(session.userId, data.tmdbId, [watchedAt]);
     if (created) await track(recordWatch(session.userId, data.tmdbId, created.id, false));
+  } else if (data.rating != null) {
+    // Noter un film sans date le date du jour dans le journal, s'il n'y est pas
+    // encore : sans cela, le journal s'arrêtait au dernier import Letterboxd.
+    // Pas d'activité en plus, la note en crée déjà une.
+    const logged = await prisma.filmWatch.count({ where: { userId: session.userId, tmdbId: data.tmdbId } });
+    if (logged === 0) await addMissingWatches(session.userId, data.tmdbId, [new Date(`${parisToday()}T00:00:00Z`)]);
   }
 
-  revalidateFilmPages(data.tmdbId);
+  revalidateFilmPages();
   revalidatePath("/films/journal");
 }
 
@@ -131,7 +141,10 @@ export async function toggleWatchlist(tmdbId: number) {
     create: { userId: session.userId, tmdbId, watchlist: true },
   });
 
-  revalidateFilmPages(tmdbId);
+  // Pas de revalidation : les pages qui affichent ces listes sont dynamiques
+  // (session) et toujours rendues à neuf à la navigation, et l'écran a déjà
+  // basculé de façon optimiste. Revalider forçait un rendu complet de la page
+  // courante dans la réponse, ce qui retardait l'action et les clics suivants.
 }
 
 export async function deleteRating(tmdbId: number) {
@@ -158,7 +171,7 @@ export async function deleteRating(tmdbId: number) {
   await prisma.ratingDetail.deleteMany({ where: { userId: session.userId, media: "movie", tmdbId } });
   await track(forgetRating(session.userId, "movie", tmdbId));
 
-  revalidateFilmPages(tmdbId);
+  revalidateFilmPages();
 }
 
 export async function toggleLiked(tmdbId: number) {
@@ -175,5 +188,8 @@ export async function toggleLiked(tmdbId: number) {
     create: { userId: session.userId, tmdbId, liked: true },
   });
 
-  revalidateFilmPages(tmdbId);
+  // Pas de revalidation : les pages qui affichent ces listes sont dynamiques
+  // (session) et toujours rendues à neuf à la navigation, et l'écran a déjà
+  // basculé de façon optimiste. Revalider forçait un rendu complet de la page
+  // courante dans la réponse, ce qui retardait l'action et les clics suivants.
 }

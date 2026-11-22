@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getFilmTrends, parsePeriod, type Period } from "@/lib/trends";
-import TrendsClient from "./TrendsClient";
-import styles from "./trends.module.css";
+import { fetchFilmDetail } from "@/lib/tmdb";
+import TrendsPalmares from "./TrendsPalmares";
+import styles from "./palmares.module.css";
 
 export const metadata: Metadata = {
   title: "Tendances films : les plus vus et les mieux notés",
@@ -13,22 +14,18 @@ export const metadata: Metadata = {
   alternates: { canonical: "/films/trends" },
 };
 
-// Toutes les données de la page viennent d'une seule agrégation (cachée) :
-// un seul boundary Suspense pour tout le contenu, la Topbar reste immédiate.
+// Une seule agrégation (cachée) pour tout le contenu, plus la fiche du n°1
+// pour le fond du hero : un seul boundary Suspense, l'en-tête reste immédiat.
 async function TrendsContent({ period }: { period: Period }) {
   const data = await getFilmTrends(period);
+  const top = data.topWatched[0] ?? data.topRated[0] ?? null;
+  const detail = top ? await fetchFilmDetail(top.tmdbId) : null;
 
   return (
-    <TrendsClient
+    <TrendsPalmares
       period={period}
-      stats={data.stats}
-      topWatched={data.topWatched}
-      topLiked={data.topLiked}
-      topRated={data.topRated}
-      topWatchlisted={data.topWatchlisted}
-      genres={data.genres}
-      recentReviews={data.recentReviews}
-      activeUsers={data.activeUsers}
+      data={data}
+      hero={top ? { ...top, backdropUrl: detail?.backdropUrl ?? "", overview: detail?.overview ?? "" } : null}
     />
   );
 }
@@ -42,17 +39,15 @@ export default async function TrendsPage({
   const period = parsePeriod(periodParam);
 
   return (
-    <div>
-      <Suspense
-        fallback={
-          <div className={styles.page}>
-            <div className={`${styles.skeleton} ${styles.skeletonStats}`} />
-            <div className={`${styles.skeleton} ${styles.skeletonMain}`} />
-          </div>
-        }
-      >
-        <TrendsContent period={period} />
-      </Suspense>
-    </div>
+    <Suspense
+      fallback={
+        <div className={styles.page} data-hero>
+          <div className={`${styles.skeleton} ${styles.skeletonHero}`} />
+          <div className={`${styles.skeleton} ${styles.skeletonMain}`} />
+        </div>
+      }
+    >
+      <TrendsContent period={period} />
+    </Suspense>
   );
 }

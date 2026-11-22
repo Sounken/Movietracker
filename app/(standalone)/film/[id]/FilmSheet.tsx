@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { prisma } from "@/lib/db";
 import { Rating } from "@/lib/rating-scale";
-import { formatMoney, formatRuntime, type TmdbCastMember, type TmdbFilmCard, type TmdbFilmDetail } from "@/lib/tmdb";
+import { formatMoney, formatRuntime, type TmdbCastMember, type TmdbFilmCard, type TmdbFilmDetail, type TmdbKeyword } from "@/lib/tmdb";
 import type { ReviewCard } from "@/lib/reviews";
 import type { AssistantState } from "@/lib/rating-assistant";
 import ReminderToggle from "@/app/(app)/components/ReminderToggle";
@@ -11,7 +11,7 @@ import TrailerSection from "../../components/TrailerSection";
 import AwardsAsync from "../../components/AwardsAsync";
 import ExternalLinks from "../../components/ExternalLinks";
 import { CrewLinks, DetailCard, PosterRail, RatingsCard, type Crew } from "../../components/sheet/SheetParts";
-import { BackButton, HeroActions, MyRating, ReviewsBlock, SectionTabs } from "../../components/sheet/SheetClient";
+import { BackButton, HeroActions, MyRating, ReviewsBlock, SectionTabs, StickySide } from "../../components/sheet/SheetClient";
 import styles from "../../components/sheet/sheet.module.css";
 
 export type FilmSheetProps = {
@@ -24,7 +24,7 @@ export type FilmSheetProps = {
   directors: Crew[];
   writers: Crew[];
   cast: TmdbCastMember[];
-  keywords: string[];
+  keywords: TmdbKeyword[];
   langLabel: string | undefined;
   providers: Parameters<typeof WatchProvidersSection>[0]["providers"];
   myProviders: Parameters<typeof WatchProvidersSection>[0]["mine"];
@@ -167,7 +167,7 @@ export default async function FilmSheet(p: FilmSheetProps) {
 
       {/* ——— Corps : colonne de l'affiche + contenu ——— */}
       <div className={styles.body}>
-        <aside className={styles.side}>
+        <StickySide className={styles.side}>
           <div className={styles.poster}>
             {film.posterUrl && <Image src={film.posterUrl} alt={film.title} fill sizes="320px" priority style={{ objectFit: "cover" }} />}
           </div>
@@ -192,7 +192,7 @@ export default async function FilmSheet(p: FilmSheetProps) {
               compact
             />
           </div>
-        </aside>
+        </StickySide>
 
         <div className={styles.main}>
           <SectionTabs sections={sections} />
@@ -203,10 +203,22 @@ export default async function FilmSheet(p: FilmSheetProps) {
               <div className={styles.eyebrow}>Synopsis</div>
               <p className={styles.synopsis}>{film.overview || "Aucun synopsis disponible."}</p>
               {p.keywords.length > 0 && (
-                <div className={styles.chips}>
-                  {p.keywords.slice(0, 6).map((k) => (
-                    <span key={k} className={styles.chip}>{k}</span>
-                  ))}
+                <div className={styles.themes}>
+                  {/* Mots-clés TMDB (en anglais) : chacun ouvre Découvrir filtré
+                      sur ce thème. */}
+                  <div className={styles.eyebrow}>Thèmes</div>
+                  <div className={styles.chips}>
+                    {p.keywords.slice(0, 6).map((k) => (
+                      <Link
+                        key={k.id}
+                        href={`/films/discover?keyword=${k.id}`}
+                        className={`${styles.chip} ${styles.chipLink}`}
+                        title={`D'autres films sur ce thème`}
+                      >
+                        {k.name}
+                      </Link>
+                    ))}
+                  </div>
                 </div>
               )}
               {/* La bande-annonce occupe la colonne du synopsis : sans elle, un

@@ -30,6 +30,7 @@ export default function DiscoverGrid({
   maxYear = "",
   minRating = "",
   providers = "",
+  keyword = "",
   emptyMessage,
   libraryStatus,
 }: {
@@ -40,6 +41,8 @@ export default function DiscoverGrid({
   maxYear?: string;
   minRating?: string;
   providers?: string;
+  /** Mot-clé TMDB (« Thème » d'une fiche). */
+  keyword?: string;
   emptyMessage?: string;
   /** Absent hors connexion : aucune pastille. */
   libraryStatus?: LibraryStatus;
@@ -57,7 +60,7 @@ export default function DiscoverGrid({
     setHasMore,
     save,
   } = useRestorableList<TmdbDiscoverFilm>(
-    `films:${category}:${genre}:${minYear}:${maxYear}:${minRating}:${providers}`,
+    `films:${category}:${genre}:${minYear}:${maxYear}:${minRating}:${providers}:${keyword}`,
     initialFilms,
     initialFilms.length === 20,
   );
@@ -76,6 +79,7 @@ export default function DiscoverGrid({
     if (maxYear) params.set("maxYear", maxYear);
     if (minRating) params.set("minRating", minRating);
     if (providers) params.set("providers", providers);
+    if (keyword) params.set("keyword", keyword);
 
     fetch(`/api/discover?${params}`)
       .then((r) => (r.ok ? r.json() : []))
@@ -90,7 +94,7 @@ export default function DiscoverGrid({
       });
     // Les setters viennent de `useRestorableList` et sont stables (useCallback
     // sans dépendance) : les déclarer ne provoque aucun recalcul.
-  }, [category, genre, minYear, maxYear, minRating, providers, page, setFilms, setPage, setHasMore]);
+  }, [category, genre, minYear, maxYear, minRating, providers, keyword, page, setFilms, setPage, setHasMore]);
 
   // Scroll infini : la carte « Afficher plus » se déclenche seule à l'approche
   const sentinelRef = useRef<HTMLButtonElement | null>(null);

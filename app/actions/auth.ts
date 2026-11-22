@@ -6,7 +6,7 @@ import { after } from "next/server";
 import { headers } from "next/headers";
 import * as Sentry from "@sentry/nextjs";
 import { prisma } from "@/lib/db";
-import { createSession, deleteSession } from "@/lib/session";
+import { createSession, deleteSession, getSession } from "@/lib/session";
 import {
   allowResetRequest,
   findUserByEmail,
@@ -69,6 +69,22 @@ export async function login(
 }
 
 export async function logout() {
+  await deleteSession();
+  redirect("/login");
+}
+
+/**
+ * Déconnecte tous les appareils, celui-ci compris : l'incrément de
+ * `sessionVersion` invalide toutes les sessions émises jusque-là.
+ */
+export async function logoutEverywhere() {
+  const session = await getSession();
+  if (session) {
+    await prisma.user.update({
+      where: { id: session.userId },
+      data: { sessionVersion: { increment: 1 } },
+    });
+  }
   await deleteSession();
   redirect("/login");
 }

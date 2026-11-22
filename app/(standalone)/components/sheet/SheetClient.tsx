@@ -83,10 +83,11 @@ export function HeroActions({
   const router = useRouter();
   const [watchlist, setWatchlist] = useState(initialWatchlist);
   const [liked, setLiked] = useState(initialLiked);
+  const [seen, setSeen] = useState(watched);
   const [lists, setLists] = useState(() => new Set(listsWithFilm));
   const [listOpen, setListOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -103,13 +104,35 @@ export function HeroActions({
     return isAuthenticated;
   };
 
+  /**
+   * Bascule optimiste : l'état change au clic, avant la réponse du serveur.
+   * Mis à jour *dans* la transition, il n'aurait été affiché qu'une fois
+   * l'action terminée — le bouton semblait ne pas avoir pris le clic.
+   */
+  const optimistic = (set: (fn: (v: boolean) => boolean) => void, action: () => Promise<unknown>) => {
+    if (!requireAuth()) return;
+    set((v) => !v);
+    startTransition(async () => {
+      try {
+        await action();
+      } catch {
+        set((v) => !v);
+      }
+    });
+  };
+
   const markWatched = () => {
     if (!requireAuth()) return;
     // Déjà vu : la date et les revisionnages se gèrent dans le Journal
-    if (watched) return router.push("/films/journal");
+    if (seen) return router.push("/films/journal");
+    setSeen(true);
     startTransition(async () => {
-      await logFilmWatch(tmdbId, localToday());
-      router.refresh();
+      try {
+        await logFilmWatch(tmdbId, localToday());
+        router.refresh();
+      } catch {
+        setSeen(false);
+      }
     });
   };
 
@@ -149,32 +172,20 @@ export function HeroActions({
       )}
       <button
         className={`${styles.btn} ${watchlist ? styles.btnOn : styles.btnS}`}
-        onClick={() =>
-          requireAuth() &&
-          startTransition(async () => {
-            setWatchlist((v) => !v);
-            await (isFilm ? toggleWatchlist : toggleSeriesWatchlist)(tmdbId);
-          })
-        }
+        onClick={() => optimistic(setWatchlist, () => (isFilm ? toggleWatchlist : toggleSeriesWatchlist)(tmdbId))}
       >
         {watchlist ? <><Check size={15} /> À voir</> : "+ À voir"}
       </button>
       {isFilm && (
-        <button className={`${styles.btn} ${watched ? styles.btnOn : styles.btnS}`} onClick={markWatched} disabled={pending}>
-          {watched ? <><Check size={15} /> Vu</> : "Vu aujourd'hui"}
+        <button className={`${styles.btn} ${seen ? styles.btnOn : styles.btnS}`} onClick={markWatched}>
+          {seen ? <><Check size={15} /> Vu</> : "Vu aujourd'hui"}
         </button>
       )}
       <button
         className={`${styles.ic} ${liked ? styles.icOn : ""}`}
         aria-label={liked ? "Retirer des favoris" : "Ajouter aux favoris"}
         aria-pressed={liked}
-        onClick={() =>
-          requireAuth() &&
-          startTransition(async () => {
-            setLiked((v) => !v);
-            await (isFilm ? toggleLiked : toggleSeriesLiked)(tmdbId);
-          })
-        }
+        onClick={() => optimistic(setLiked, () => (isFilm ? toggleLiked : toggleSeriesLiked)(tmdbId))}
       >
         <Icon d={HEART} fill={liked ? "currentColor" : "none"} />
       </button>
@@ -493,5 +504,45 @@ export function ReviewsBlock({ reviews }: { reviews: ReviewCard[] }) {
         </div>
       )}
     </>
+  );
+}
+
+/** Distance au haut de l'écran quand la colonne se colle (sous l'en-tête). */
+const SIDE_TOP = 96;
+const SIDE_BOTTOM = 16;
+
+/**
+ * Colonne de gauche collante. Plus haute que l'écran (« Ma progression »,
+ * listes…), elle restait collée en haut et son bas n'apparaissait qu'en bas
+ * de page. Son `top` devient négatif de ce qu'elle dépasse : elle défile avec
+ * la page jusqu'à ce que son bas soit visible, puis se colle.
+ */
+export function StickySide({ className, children }: { className: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  const [top, setTop] = useState(SIDE_TOP);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      // Le zoom des grands écrans (`--ui-zoom`) agrandit la page, pas la fenêtre
+      const zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+      const viewport = window.innerHeight / zoom;
+      setTop(Math.min(SIDE_TOP, viewport - el.offsetHeight - SIDE_BOTTOM));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  return (
+    <aside ref={ref} className={className} style={{ top }}>
+      {children}
+    </aside>
   );
 }

@@ -34,6 +34,8 @@ export type DiscoverParams = {
   providers: string;
   /** Séries seulement. */
   anime: boolean;
+  /** Mot-clé TMDB (identifiant), depuis les thèmes d'une fiche. */
+  keyword: string;
 };
 
 type Getter = (key: string) => string | null | undefined;
@@ -68,6 +70,7 @@ export function parseDiscoverParams(
   const maxYearValue = read("maxYear", isYear);
   const minRating = read("minRating", isRating);
   const anime = read("anime", (v) => media === "tv" && v === "1") === "1";
+  const keyword = read("keyword", (v) => /^\d{1,9}$/.test(v));
 
   // Les plateformes sont déjà filtrées sur liste blanche : on signale
   // seulement qu'une partie de la valeur a été écartée.
@@ -76,7 +79,7 @@ export function parseDiscoverParams(
   if (providers !== rawProviders) valid = false;
 
   return {
-    params: { category, genre, minYear, maxYear: maxYearValue, minRating, providers, anime },
+    params: { category, genre, minYear, maxYear: maxYearValue, minRating, providers, anime, keyword },
     valid,
   };
 }
@@ -99,6 +102,7 @@ export function discoverQuery(p: DiscoverParams): string {
   if (p.maxYear) q.set("maxYear", p.maxYear);
   if (p.minRating) q.set("minRating", p.minRating);
   if (p.providers) q.set("providers", p.providers);
+  if (p.keyword) q.set("keyword", p.keyword);
   const s = q.toString();
   return s ? `?${s}` : "";
 }
