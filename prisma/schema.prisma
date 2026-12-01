@@ -84,7 +84,8 @@ model Notification {
   /// qu'envoie l'application elle-même (sortie, épisode, disponibilité).
   actorId    String?
   actor      User?     @relation("notificationActor", fields: [actorId], references: [id], onDelete: Cascade)
-  /// « follow », « reaction », « release », « episode » ou « available ».
+  /// « follow », « reaction », « release », « episode », « available » ou
+  /// « bilan » (annonce du bilan de l'année, effacée une fois lue).
   type       String
   /// Œuvre concernée par une notification de l'application, et son titre au
   /// moment de l'envoi (le texte ne dépend pas d'un appel TMDB à l'affichage).

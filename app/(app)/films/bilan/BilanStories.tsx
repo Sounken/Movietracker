@@ -47,7 +47,14 @@ function Poster({ film, size, rank }: { film: Pick<BilanFilm, "posterUrl" | "tit
 
 const plural = (n: number, word: string) => `${word}${n > 1 ? "s" : ""}`;
 
-function buildSlides(bilan: Bilan, name: string, ongoing: boolean, favoriteBackdrop: string, years: number[]): Slide[] {
+function buildSlides(
+  bilan: Bilan,
+  name: string,
+  ongoing: boolean,
+  favoriteBackdrop: string,
+  years: number[],
+  controls: { back: () => void; restart: () => void },
+): Slide[] {
   const { films, series, year } = bilan;
   const hours = Math.round((films.minutes + series.minutes) / 60);
   const days = Math.floor(hours / 24);
@@ -330,6 +337,20 @@ function buildSlides(bilan: Bilan, name: string, ongoing: boolean, favoriteBackd
             </div>
           </dl>
         </In>
+        {/* Commandes visibles : l'icône du haut et le tap à gauche (qui tombait
+            souvent sur une affiche) ne suffisaient pas à revenir en arrière */}
+        <In d={400} className={styles.recapNav}>
+          <span data-interactive>
+            <button type="button" className={styles.navBtn} onClick={controls.back}>
+              <ChevronLeft size={15} /> Précédente
+            </button>
+          </span>
+          <span data-interactive>
+            <button type="button" className={styles.navBtn} onClick={controls.restart}>
+              <RotateCcw size={14} /> Revoir le bilan
+            </button>
+          </span>
+        </In>
         <In d={450} className={styles.recapActions}>
           <span data-interactive>
             <BilanShare year={year} />
@@ -369,8 +390,11 @@ export default function BilanStories({
   favoriteBackdrop: string;
 }) {
   const empty = bilan.films.count === 0 && bilan.series.episodes === 0;
-  const slides = buildSlides(bilan, name, ongoing, favoriteBackdrop, years);
   const [index, setIndex] = useState(0);
+  const slides = buildSlides(bilan, name, ongoing, favoriteBackdrop, years, {
+    back: () => setIndex((i) => Math.max(0, i - 1)),
+    restart: () => setIndex(0),
+  });
   const [paused, setPaused] = useState(false);
   const pressStart = useRef(0);
   const last = slides.length - 1;

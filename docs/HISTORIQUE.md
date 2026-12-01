@@ -4,6 +4,14 @@ Ce qui a été fait, du plus récent au plus ancien. Ce qui reste à faire est d
 
 ---
 
+## Décembre 2026
+
+### 2026-12-01 — Bilan 2026 : annonce et finitions
+
+- **Annonce du bilan** : une notification « bilan » par membre (`scripts/notify-bilan.mjs`, clé `bilan:<année>:<membre>` : relancer n'ajoute rien). Une fois lue, la cloche ne la montre plus et l'efface à l'ouverture suivante.
+- **Carte finale des stories** : boutons « Précédente » et « Revoir le bilan » bien visibles (seule une petite icône permettait de revenir au début).
+- **Plus de bilan 2025** : premier bilan proposé en 2026, les années d'avant ne venant que de l'import Letterboxd.
+
 ## Novembre 2026
 
 ### 2026-11-22 — Passage mobile (après le push `83e4c6f`)

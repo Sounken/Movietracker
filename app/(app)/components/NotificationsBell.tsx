@@ -28,13 +28,14 @@ type Notification = {
   detail: string | null;
 };
 
-const SYSTEM_ICON: Record<string, string> = { release: "🎬", episode: "📺", available: "✨" };
+const SYSTEM_ICON: Record<string, string> = { release: "🎬", episode: "📺", available: "✨", bilan: "🎞️" };
 
 /**
  * Une réaction mène à l'activité dans le fil ; un abonnement, au profil ; une
  * notification de l'application, à la fiche de l'œuvre.
  */
 function notificationHref(n: Notification): string {
+  if (n.type === "bilan") return "/films/bilan";
   if (n.type === "reaction" && n.activity) {
     const feed = n.activity.media === "tv" ? "/series/friends" : "/friends";
     return `${feed}?activite=${n.activity.id}#activite-${n.activity.id}`;
@@ -52,6 +53,12 @@ function NotificationText({ n }: { n: Notification }) {
       return <>Nouvel épisode de {title} : {n.detail}.</>;
     case "available":
       return <>{title} est disponible {n.detail}.</>;
+    case "bilan":
+      return (
+        <>
+          Votre <strong>bilan {n.title}</strong> est prêt : revivez votre année de cinéma.
+        </>
+      );
     case "reaction":
       return (
         <>

@@ -50,8 +50,12 @@ export type Bilan = {
   };
 };
 
-/** Aucun bilan avant : le journal ne remonte pas plus loin utilement. */
-const BILAN_FIRST_YEAR = 1990;
+/**
+ * Premier bilan proposé. Les années d'avant ne viennent que de l'import
+ * Letterboxd, sans le reste de l'activité : leur bilan serait trompeur
+ * (retiré à la demande de Damien le 2026-12-01).
+ */
+const BILAN_FIRST_YEAR = 2026;
 
 /**
  * Années proposables, de l'année en cours à la première année d'activité de

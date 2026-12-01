@@ -17,13 +17,19 @@ import { getSeriesCards } from "@/lib/series";
 /** Au-delà, personne ne fait défiler une liste de notifications. */
 const MAX_ITEMS = 20;
 
+/**
+ * L'annonce du bilan de l'année ne sert qu'une fois : lue, elle n'est plus
+ * montrée, et la ligne est supprimée à l'ouverture suivante du panneau.
+ */
+const HIDE_READ_BILAN = { NOT: { type: "bilan", readAt: { not: null } } };
+
 export async function GET() {
   const session = await getSession();
   if (!session) return NextResponse.json({ items: [], unread: 0 });
 
   const [items, unread] = await Promise.all([
     prisma.notification.findMany({
-      where: { userId: session.userId },
+      where: { userId: session.userId, ...HIDE_READ_BILAN },
       orderBy: { createdAt: "desc" },
       take: MAX_ITEMS,
       select: {
@@ -71,6 +77,10 @@ export async function POST() {
   const session = await getSession();
   if (!session) return new NextResponse(null, { status: 204 });
 
+  // Bilans déjà lus lors d'une ouverture précédente : on les efface
+  await prisma.notification.deleteMany({
+    where: { userId: session.userId, type: "bilan", readAt: { not: null } },
+  });
   await prisma.notification.updateMany({
     where: { userId: session.userId, readAt: null },
     data: { readAt: new Date() },
