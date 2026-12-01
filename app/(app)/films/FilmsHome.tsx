@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import BilanBanner, { bilanBannerYear } from "../components/BilanBanner";
 import CollectionClient from "../components/CollectionClient";
 import AddFilmButton from "../components/AddFilmButton";
 import { getCollectionData, getHeroData, heroEmptyMessage, type HeroSource } from "./home-data";
@@ -66,7 +65,6 @@ async function CollectionSection({ userId }: { userId: string }) {
 }
 
 export default function FilmsHome({ userId, source }: { userId: string; source: HeroSource }) {
-  const bilanYear = bilanBannerYear();
   return (
     <div className={styles.page} data-hero>
       <Suspense key={source} fallback={<section className={`${styles.hero} ${styles.heroSkeleton}`} />}>
@@ -74,7 +72,6 @@ export default function FilmsHome({ userId, source }: { userId: string; source: 
       </Suspense>
 
       <div className={styles.below}>
-        {bilanYear !== null && <BilanBanner year={bilanYear} />}
         <Suspense fallback={<div className={`${styles.skeleton} skeletonBlock`} />}>
           <CollectionSection userId={userId} />
         </Suspense>
